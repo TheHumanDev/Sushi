@@ -26,6 +26,11 @@ public sealed class SourceFileSyntax : SyntaxNode
     public IReadOnlyList<ActivityDeclarationSyntax> ActivityDeclarations { get; }
 
     /// <summary>
+    /// Gets package-level function declarations in source order.
+    /// </summary>
+    public IReadOnlyList<FunctionDeclarationSyntax> FunctionDeclarations { get; }
+
+    /// <summary>
     /// Gets all recognized package-level functions and activities in their original source order.
     /// </summary>
     public IReadOnlyList<SyntaxNode> Declarations { get; }
@@ -58,14 +63,18 @@ public sealed class SourceFileSyntax : SyntaxNode
     /// </param>
     public SourceFileSyntax(
         SourceSnapshot snapshot,
+        IReadOnlyList<FunctionDeclarationSyntax> functionDeclarations,
         IReadOnlyList<ActivityDeclarationSyntax> activityDeclarations,
         SourceSpan? unparsedContentSpan)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(functionDeclarations);
         ArgumentNullException.ThrowIfNull(activityDeclarations);
 
+        FunctionDeclarationSyntax[] functions = [.. functionDeclarations];
         IReadOnlyList<ActivityDeclarationSyntax> activities = new ReadOnlyCollection<ActivityDeclarationSyntax>([.. activityDeclarations]);
 
+        ValidateDeclarations(snapshot, functions, nameof(functionDeclarations));
         ValidateDeclarations(snapshot, activities, nameof(activityDeclarations));
 
         SyntaxNode[] declarations = [.. activities];
@@ -82,6 +91,7 @@ public sealed class SourceFileSyntax : SyntaxNode
         }
 
         this.Snapshot = snapshot;
+        this.FunctionDeclarations = functions;
         this.ActivityDeclarations = activities;
         this.Declarations = new ReadOnlyCollection<SyntaxNode>([.. declarations]);
         this.UnparsedContentSpan = unparsedContentSpan;

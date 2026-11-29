@@ -13,7 +13,10 @@ namespace Sushi.Core.Analysis;
 /// <param name="Tree">
 /// The concrete syntax tree produced from the analyzed source.
 /// </param>
-public record SourceAnalysisResult(SourceSnapshot Snapshot, IConcreteSyntaxTree Tree) : AnalysisResult(Snapshot)
+/// <param name="Functions">
+/// The bound functions.
+/// </param>
+public record SourceAnalysisResult(SourceSnapshot Snapshot, IConcreteSyntaxTree Tree, IReadOnlyList<BoundFunction> Functions) : AnalysisResult(Snapshot)
 {
     /// <summary>
     /// The project containing this source file when membership is unambiguous.

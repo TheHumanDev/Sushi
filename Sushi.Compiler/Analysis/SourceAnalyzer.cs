@@ -65,7 +65,7 @@ public sealed class SourceAnalyzer : Analyzer
 
         diagnosticReporter.CommitReporter(localDiagnostics);
 
-        SourceAnalysisResult result = new(snapshot, parserResult.Tree)
+        SourceAnalysisResult result = new(snapshot, parserResult.Tree, bindResult.Functions)
         {
             Activities = bindResult.Activities
         };

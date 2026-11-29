@@ -34,5 +34,8 @@ public enum ErrorType
     InvalidRootEntryParameters = 305,
     InvalidRootEntryReturnType = 306,
     InvalidActivityStopReturnType = 307,
+    UnsupportedRootLifecycleParameters = 308,
+    MissingReturnPath = 309,
+    UnsupportedExpression = 310,
     #endregion Semantic Errors
 }

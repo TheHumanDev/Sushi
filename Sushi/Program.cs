@@ -16,12 +16,14 @@ using Sushi.Compiler.Configuration;
 using Sushi.Compiler.Diagnostics;
 using Sushi.Compiler.Lexing;
 using Sushi.Compiler.Parsing;
+using Sushi.Compiler.Semantics;
 using Sushi.Compiler.Source;
 using Sushi.Core;
 using Sushi.Core.Configuration;
 using Sushi.Core.Diagnostics;
 using Sushi.Core.Lexing;
 using Sushi.Core.Parsing;
+using Sushi.Core.Semantics;
 using Sushi.Core.Source;
 using Sushi.Diagnostics;
 using Sushi.Diagnostics.Exceptions;
@@ -175,6 +177,7 @@ internal static class Program
         services.AddTransient<ILexer, SourceLexer>();
         services.AddTransient<ISourceParser<ParsingContext>, SourceParser>();
         services.AddTransient<IProjectSourceLoader, ProjectSourceLoader>();
+        services.AddTransient<ICallableSymbolRegistry, CallableSymbolRegistry>();
         services.AddTransient<ICommandContext, SushiCommandContext>(services
             => ActivatorUtilities.CreateInstance<SushiCommandContext>(services, command, args, levelSwitch));
 

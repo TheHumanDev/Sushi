@@ -1,6 +1,6 @@
-﻿using Sushi.Core.Configuration;
-using Sushi.Core.Lexing;
+﻿using Sushi.Core.Lexing;
 using Sushi.Core.Parsing;
+using Sushi.Core.Semantics;
 
 namespace Sushi.Core;
 
@@ -24,4 +24,9 @@ public interface ISushiContext<TContext> where TContext : IParsingContext
     /// The source parser used to convert a stream of tokens into a syntax tree.
     /// </summary>
     public ISourceParser<TContext> Parser { get; }
+
+    /// <summary>
+    /// Used to discover registered callable symbols.
+    /// </summary>
+    public ICallableSymbolRegistry SymbolRegistry { get; }
 }

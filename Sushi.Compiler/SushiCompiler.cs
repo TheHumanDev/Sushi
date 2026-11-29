@@ -3,8 +3,10 @@ using System.Diagnostics.CodeAnalysis;
 using Sushi.Compiler.Analysis;
 using Sushi.Compiler.Backend.Native;
 using Sushi.Compiler.Diagnostics;
+using Sushi.Compiler.Intermediate;
 using Sushi.Compiler.Intermediate.Lowering;
 using Sushi.Compiler.Parsing;
+using Sushi.Compiler.Semantics;
 using Sushi.Core;
 using Sushi.Core.Analysis;
 using Sushi.Core.Configuration;
@@ -117,13 +119,48 @@ public sealed class SushiCompiler([NotNull] ISushiContext<ParsingContext> contex
             return CompilationResult.FromFailure(diagnosticReporter.ReportDiagnostics());
         }
 
-        LoweredBasicBlock entryBlock = new("__sushi_root_entry", [], new LoweredReturnTerminator());
+        await context.SymbolRegistry.RegisterSymbols(sources, diagnosticReporter, cancellationToken);
 
-        LoweredBasicBlock stopBlock = new("__sushi_root_stop", [], new LoweredReturnTerminator());
+        if (diagnosticReporter.HasErrors())
+        {
+            return CompilationResult.FromFailure(diagnosticReporter.ReportDiagnostics());
+        }
 
-        LoweredFunction? entry = new(Intermediate.IRAccessibility.Public, "__sushi_root_entry", Intermediate.IRType.Void, new ReadOnlyCollection<LoweredBasicBlock>([entryBlock]));
+        SourceAnalysisResult rootSource = sources.Single(source => ReferenceEquals(source.Snapshot, root.Declaration.Span.Snapshot));
+        IReadOnlyList<PackageFunctionSymbol> rootCallables = await context.SymbolRegistry.SelectVisible(rootSource, cancellationToken);
 
-        LoweredFunction? stop = new(Intermediate.IRAccessibility.Public, "__sushi_root_stop", Intermediate.IRType.Void, new ReadOnlyCollection<LoweredBasicBlock>([stopBlock]));
+        LoweredFunction? entry = BindAndLowerRootLifecycleMethod(
+            root.Entry, "__sushi_root_entry", rootCallables, diagnosticReporter, cancellationToken);
+
+        LoweredFunction? stop = root.Stop is null
+            ? null
+            : BindAndLowerRootLifecycleMethod(root.Stop, "__sushi_root_stop", rootCallables, diagnosticReporter, cancellationToken);
+
+        List<LoweredFunction> packageFunctions = [];
+
+        foreach (CallableSymbol item in await context.SymbolRegistry.SelectAll())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            IReadOnlyList<PackageFunctionSymbol> visible = await context.SymbolRegistry.SelectVisible(item.Source, cancellationToken);
+            FunctionBindResult result = FunctionDeclarationBinder.Bind(item.Declaration, diagnosticReporter, visible, cancellationToken);
+
+            if (result.Function is null)
+            {
+                continue;
+            }
+
+            if (!context.SymbolRegistry.BelongsToSameScope(item.Source, rootSource) || item.Callable.Function.Accessibility is Accessibility.Private or Accessibility.Protected)
+            {
+                continue;
+            }
+
+            BoundFunction function = result.Function;
+            BoundFunction nativeFunction = new(function.Accessibility, item.Callable.Symbol, function.ReturnType, function.Parameters, function.Body);
+            IRFunction structured = BoundFunctionIRConverter.Convert(nativeFunction, cancellationToken);
+
+            packageFunctions.Add(IRFunctionLowerer.Lower(structured, cancellationToken));
+        }
 
         if (diagnosticReporter.HasErrors() || entry is null || (root.Stop is not null && stop is null))
         {
@@ -133,7 +170,7 @@ public sealed class SushiCompiler([NotNull] ISushiContext<ParsingContext> contex
         string outputPath = GetOutputPath(projectDirectory, project);
 
         // TODO: Eventually project configuration will determine what builder to use.
-        CompiledArtifact artifact = await executableBuilder.BuildAsync(entry, stop, [], outputPath, cancellationToken);
+        CompiledArtifact artifact = await executableBuilder.BuildAsync(entry, stop, packageFunctions, outputPath, cancellationToken);
 
         return CompilationResult.FromSuccess(diagnosticReporter.ReportDiagnostics(), artifact);
     }
@@ -144,5 +181,64 @@ public sealed class SushiCompiler([NotNull] ISushiContext<ParsingContext> contex
             ?? throw new InvalidOperationException("The analyzed project does not have a default build target.");
 
         return Path.Combine(projectDirectory, "bin", target, project.Assembly);
+    }
+
+    /// <summary>
+    /// Binds one supported root lifecycle body with the project-level callables
+    /// visible in its source package and namespace.
+    /// </summary>
+    /// <param name="method">
+    /// The validated lifecycle method declaration.
+    /// </param>
+    /// <param name="symbol">
+    /// The compiler-owned native symbol.
+    /// </param>
+    /// <param name="callables">
+    /// The visible package callable signatures.
+    /// </param>
+    /// <param name="diagnosticReporter">
+    /// Receives static diagnostics.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels binding and lowering.
+    /// </param>
+    /// <returns>
+    /// A lowered lifecycle method, or null on failure.
+    /// </returns>
+    private static LoweredFunction? BindAndLowerRootLifecycleMethod(
+        BoundActivityMethod method,
+        string symbol,
+        IReadOnlyList<PackageFunctionSymbol> callables,
+        IDiagnosticReporter diagnosticReporter,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(method);
+        ArgumentNullException.ThrowIfNull(callables);
+        ArgumentNullException.ThrowIfNull(diagnosticReporter);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (method.Declaration.Parameters.Count != 0)
+        {
+            diagnosticReporter.GenerateError(ErrorType.UnsupportedRootLifecycleParameters, method.Declaration.OpenParenthesisToken.Span);
+            return null;
+        }
+
+        BoundBlock? body = FunctionDeclarationBinder.BindBody(
+            method.Declaration.Body,
+            BoundType.Void,
+            [],
+            diagnosticReporter,
+            cancellationToken,
+            callables);
+
+        if (body is null)
+        {
+            return null;
+        }
+
+        BoundFunction function = new(method.Accessibility, symbol, BoundType.Void, body);
+        IRFunction structured = BoundFunctionIRConverter.Convert(function, cancellationToken);
+
+        return IRFunctionLowerer.Lower(structured, cancellationToken);
     }
 }

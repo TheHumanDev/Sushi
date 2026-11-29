@@ -7,6 +7,7 @@ using Sushi.Compiler.Configuration;
 using Sushi.Compiler.Diagnostics;
 using Sushi.Compiler.Lexing;
 using Sushi.Compiler.Parsing;
+using Sushi.Compiler.Semantics;
 using Sushi.Compiler.Source;
 using Sushi.Core;
 using Sushi.Core.Analysis;
@@ -14,6 +15,7 @@ using Sushi.Core.Configuration;
 using Sushi.Core.Diagnostics;
 using Sushi.Core.Lexing;
 using Sushi.Core.Parsing;
+using Sushi.Core.Semantics;
 using Sushi.Core.Source;
 using Sushi.LanguageServer.Workspace;
 using Sushi.Testing.Mocks;
@@ -36,6 +38,8 @@ public sealed class WorkspaceProjectMembershipTests
 
     private ISushiContext<ParsingContext> context;
 
+    private ICallableSymbolRegistry symbolRegistry;
+
     private WorkspaceOrchestrator orchestrator;
 
     private WorkspaceProjectMembership projectMembership;
@@ -46,7 +50,8 @@ public sealed class WorkspaceProjectMembershipTests
         this.keywordProvider = new KeywordProvider();
         this.lexer = new SourceLexer(this.keywordProvider);
         this.parser = new SourceParser();
-        this.context = new SushiContext(this.keywordProvider, this.lexer, this.parser);
+        this.symbolRegistry = new CallableSymbolRegistry();
+        this.context = new SushiContext(this.keywordProvider, this.lexer, this.parser, this.symbolRegistry);
         this.documentProvider = new SushiSourceDocumentProvider(this.context);
         this.sourceLoader = new ProjectSourceLoader(this.documentProvider);
         this.projectMembership = new WorkspaceProjectMembership(this.sourceLoader);
@@ -75,9 +80,9 @@ public sealed class WorkspaceProjectMembershipTests
 
             AnalysisResult[] analyses =
             [
-                new SourceAnalysisResult(includedSnapshot, MockConcreteSyntaxTree.FromSnapshot(includedSnapshot)),
-                new SourceAnalysisResult(excludedSnapshot, MockConcreteSyntaxTree.FromSnapshot(excludedSnapshot)),
-                new SourceAnalysisResult(standaloneSnapshot, MockConcreteSyntaxTree.FromSnapshot(standaloneSnapshot)),
+                new SourceAnalysisResult(includedSnapshot, MockConcreteSyntaxTree.FromSnapshot(includedSnapshot), []),
+                new SourceAnalysisResult(excludedSnapshot, MockConcreteSyntaxTree.FromSnapshot(excludedSnapshot), []),
+                new SourceAnalysisResult(standaloneSnapshot, MockConcreteSyntaxTree.FromSnapshot(standaloneSnapshot), []),
                 new ProjectAnalysisResult(projectSnapshot, CreateProject(["src/**/*.sus"], ["src/Generated/**"]))
             ];
 
@@ -120,7 +125,7 @@ public sealed class WorkspaceProjectMembershipTests
             [
                 new ProjectAnalysisResult(rootProject, CreateProject(["**/*.sus"], [])),
                 new ProjectAnalysisResult(nestedProject, CreateProject(["**/*.sus"], [])),
-                new SourceAnalysisResult(sourceAnalysisSnapshot, MockConcreteSyntaxTree.FromSnapshot(sourceAnalysisSnapshot))
+                new SourceAnalysisResult(sourceAnalysisSnapshot, MockConcreteSyntaxTree.FromSnapshot(sourceAnalysisSnapshot), [])
             ];
 
             IReadOnlyList<AnalysisResult> associated = this.projectMembership.AssociateSources(analyses, CancellationToken.None);
@@ -151,7 +156,7 @@ public sealed class WorkspaceProjectMembershipTests
             AnalysisResult[] analyses =
             [
                 new ProjectAnalysisResult(projectSnapshot, null),
-                new SourceAnalysisResult(sourceSnapshot, MockConcreteSyntaxTree.FromSnapshot(sourceSnapshot))
+                new SourceAnalysisResult(sourceSnapshot, MockConcreteSyntaxTree.FromSnapshot(sourceSnapshot), [])
             ];
 
             IReadOnlyList<AnalysisResult> associated = this.projectMembership.AssociateSources(analyses, CancellationToken.None);

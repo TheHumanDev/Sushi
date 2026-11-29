@@ -22,6 +22,8 @@ public sealed class ParsingContext : IParsingContext
     /// </summary>
     public BlockParser BlockParser { get; }
 
+    public FunctionParser FunctionParser { get; }
+
     /// <summary>
     /// Represents the current position of the parsing pass.
     /// From the cursor, the parser can advance or peek ahead.
@@ -56,5 +58,6 @@ public sealed class ParsingContext : IParsingContext
         this.ActivityParser = new(keywordProvider);
         this.SourceParser = new();
         this.BlockParser = new();
+        this.FunctionParser = new(keywordProvider);
     }
 }

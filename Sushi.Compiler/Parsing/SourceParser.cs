@@ -26,6 +26,8 @@ public sealed class SourceParser : IParser<ParserResult>, ISourceParser<ParsingC
 
         IDiagnosticReporter localDiagnostics = new DiagnosticReporter();
 
+        List<FunctionDeclarationSyntax> functionDeclarations = [];
+
         List<ActivityDeclarationSyntax> activityDeclarations = [];
 
         while (true)
@@ -44,6 +46,16 @@ public sealed class SourceParser : IParser<ParserResult>, ISourceParser<ParsingC
 
                 activityDeclarations.Add(declaration);
             }
+            else if (context.FunctionParser.CanStart(context))
+            {
+                int previousIndex = context.Cursor.Index;
+                functionDeclarations.Add(await context.FunctionParser.Parse(context, localDiagnostics, cancellationToken));
+
+                if (context.Cursor.Index <= previousIndex)
+                {
+                    throw new InvalidOperationException("Function parsing did not advance the token cursor.");
+                }
+            }
             else
             {
                 break;
@@ -56,6 +68,7 @@ public sealed class SourceParser : IParser<ParserResult>, ISourceParser<ParsingC
 
         SourceFileSyntax sourceFile = new(
             context.Cursor.Snapshot,
+            functionDeclarations,
             activityDeclarations,
             unparsedContentSpan);
 

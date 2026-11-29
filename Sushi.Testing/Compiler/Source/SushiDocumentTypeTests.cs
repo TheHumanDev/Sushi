@@ -12,8 +12,8 @@ using Sushi.Compiler.Parsing;
 using Sushi.Core.Lexing;
 using Sushi.Core;
 using Sushi.Core.Parsing;
-using Sushi.Core.Configuration;
-using Sushi.Compiler.Configuration;
+using Sushi.Compiler.Semantics;
+using Sushi.Core.Semantics;
 
 namespace Sushi.Testing.Compiler.Source;
 
@@ -27,13 +27,16 @@ public sealed class SushiDocumentTypeTests
 
     private ISourceDocumentProvider documentProvider;
 
+    private ICallableSymbolRegistry symbolRegistry;
+
     [OneTimeSetUp]
     public void OneTimeSetup()
     {
         this.keywordProvider = new KeywordProvider();
         this.lexer = new SourceLexer(this.keywordProvider);
         this.parser = new SourceParser();
-        this.context = new SushiContext(this.keywordProvider, this.lexer, this.parser);
+        this.symbolRegistry = new CallableSymbolRegistry();
+        this.context = new SushiContext(this.keywordProvider, this.lexer, this.parser, this.symbolRegistry);
         this.documentProvider = new SushiSourceDocumentProvider(this.context);
     }
 

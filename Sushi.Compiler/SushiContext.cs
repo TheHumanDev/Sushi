@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using Sushi.Compiler.Parsing;
 using Sushi.Core;
-using Sushi.Core.Configuration;
 using Sushi.Core.Lexing;
 using Sushi.Core.Parsing;
+using Sushi.Core.Semantics;
 
 namespace Sushi.Compiler;
 
@@ -19,6 +19,8 @@ public sealed class SushiContext : ISushiContext<ParsingContext>
     /// <inheritdoc />
     public ISourceParser<ParsingContext> Parser { get; }
 
+    public ICallableSymbolRegistry SymbolRegistry { get; }
+
     /// <summary>
     /// Creates a new instance of <see cref="SushiContext" />.
     /// </summary>
@@ -32,16 +34,22 @@ public sealed class SushiContext : ISushiContext<ParsingContext>
     /// The parser used to convert a stream of tokens into
     /// a syntax tree.
     /// </param>
+    /// <param name="symbolRegistry">
+    /// The registry used to discover and register callable symbols.
+    /// </param>
     public SushiContext(
         [NotNull] IKeywordProvider keywordProvider,
         [NotNull] ILexer lexer,
-        [NotNull] ISourceParser<ParsingContext> sourceParser)
+        [NotNull] ISourceParser<ParsingContext> sourceParser,
+        [NotNull] ICallableSymbolRegistry symbolRegistry)
     {
         ArgumentNullException.ThrowIfNull(keywordProvider);
         ArgumentNullException.ThrowIfNull(lexer);
         ArgumentNullException.ThrowIfNull(sourceParser);
+        ArgumentNullException.ThrowIfNull(symbolRegistry);
         this.KeywordProvider = keywordProvider;
         this.Lexer = lexer;
         this.Parser = sourceParser;
+        this.SymbolRegistry = symbolRegistry;
     }
 }

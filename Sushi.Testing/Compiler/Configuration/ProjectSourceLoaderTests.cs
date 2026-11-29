@@ -4,12 +4,14 @@ using Sushi.Compiler;
 using Sushi.Compiler.Configuration;
 using Sushi.Compiler.Lexing;
 using Sushi.Compiler.Parsing;
+using Sushi.Compiler.Semantics;
 using Sushi.Compiler.Source;
 using Sushi.Core;
 using Sushi.Core.Analysis;
 using Sushi.Core.Configuration;
 using Sushi.Core.Lexing;
 using Sushi.Core.Parsing;
+using Sushi.Core.Semantics;
 using Sushi.Core.Source;
 
 namespace Sushi.Testing.Compiler.Configuration;
@@ -23,6 +25,7 @@ public sealed class ProjectSourceLoaderTests
     private ILexer lexer;
     private ISourceParser<ParsingContext> parser;
     private ISushiContext<ParsingContext> context;
+    private ICallableSymbolRegistry symbolRegistry;
 
     [OneTimeSetUp]
     public void OneTimeSetup()
@@ -30,7 +33,8 @@ public sealed class ProjectSourceLoaderTests
         this.keywordProvider = new KeywordProvider();
         this.lexer = new SourceLexer(this.keywordProvider);
         this.parser = new SourceParser();
-        this.context = new SushiContext(this.keywordProvider, this.lexer, this.parser);
+        this.symbolRegistry = new CallableSymbolRegistry();
+        this.context = new SushiContext(this.keywordProvider, this.lexer, this.parser, this.symbolRegistry);
         this.documentProvider = new SushiSourceDocumentProvider(this.context);
         this.sourceLoader = new ProjectSourceLoader(this.documentProvider);
     }

@@ -38,7 +38,20 @@ public sealed class SourceFileBinder
 
         IDiagnosticReporter localDiagnostics = new DiagnosticReporter();
 
+        List<BoundFunction> functions = [];
         List<BoundActivity> activities = [];
+
+        foreach (FunctionDeclarationSyntax declaration in sourceFile.FunctionDeclarations)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            FunctionBindResult result = FunctionDeclarationBinder.Bind(declaration, localDiagnostics, cancellationToken);
+
+            if (result.Function is not null)
+            {
+                functions.Add(result.Function);
+            }
+        }
 
         foreach (ActivityDeclarationSyntax declaration in sourceFile.ActivityDeclarations)
         {
@@ -54,7 +67,7 @@ public sealed class SourceFileBinder
 
         diagnosticReporter.CommitReporter(localDiagnostics);
 
-        return new SourceFileBindResult
+        return new SourceFileBindResult(functions)
         {
             Activities = activities
         };
