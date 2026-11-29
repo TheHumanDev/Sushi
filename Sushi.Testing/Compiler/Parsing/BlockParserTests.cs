@@ -121,6 +121,11 @@ public sealed class BlockParserTests
             .Should()
             .BeSameAs(snapshot);
 
+        syntax.CloseBraceToken.Span.Start
+            .Should().Be(1);
+        syntax.CloseBraceToken.Span.End
+            .Should().Be(1);
+
         diagnosticReporter.HasErrors()
             .Should()
             .BeTrue();
@@ -173,6 +178,14 @@ public sealed class BlockParserTests
         syntax.Span.Snapshot
             .Should()
             .BeSameAs(snapshot);
+
+        syntax.OpenBraceToken.Span.Start
+            .Should()
+            .Be(0);
+
+        syntax.OpenBraceToken.Span.End
+            .Should()
+            .Be(0);
 
         diagnosticReporter.HasErrors()
             .Should()
