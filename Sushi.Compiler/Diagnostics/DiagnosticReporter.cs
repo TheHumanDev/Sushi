@@ -22,6 +22,12 @@ public sealed class DiagnosticReporter : IDiagnosticReporter
         [ErrorType.ExpectedSyntax] = "Syntax expected.",
         [ErrorType.MissingRootActivity] = "An executable Sushi project must declare exactly one root activity in its own assembly.",
         [ErrorType.DuplicateRootActivity] = "An executable Sushi project cannot declare multiple root activities.",
+        [ErrorType.MissingActivityEntry] = "Every concrete activity must declare exactly one entry method.",
+        [ErrorType.DuplicateActivityEntry] = "An activity cannot declare multiple entry methods.",
+        [ErrorType.UnsupportedMultipleActivityStopMethods] = "The current compiler subset supports at most one stop method per activity.",
+        [ErrorType.InvalidRootEntryParameters] = "A root activity entry method must be parameterless.",
+        [ErrorType.InvalidRootEntryReturnType] = "A root activity entry method must return void.",
+        [ErrorType.InvalidActivityStopReturnType] = "An activity stop method must return void.",
     };
 
     private static readonly Dictionary<WarningType, string> warningMessages = [];

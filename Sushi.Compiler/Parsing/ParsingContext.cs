@@ -55,5 +55,6 @@ public sealed class ParsingContext : IParsingContext
         this.Cursor = cursor;
         this.ActivityParser = new(keywordProvider);
         this.SourceParser = new();
+        this.BlockParser = new();
     }
 }

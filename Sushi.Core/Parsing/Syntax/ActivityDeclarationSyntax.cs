@@ -40,6 +40,11 @@ public sealed class ActivityDeclarationSyntax : SyntaxNode
     public SyntaxToken OpenBraceToken { get; }
 
     /// <summary>
+    /// Gets the activity's ordered lifecycle and unsupported members.
+    /// </summary>
+    public IReadOnlyList<ActivityMemberSyntax> Members { get; }
+
+    /// <summary>
     /// Gets the closing brace.
     /// </summary>
     public SyntaxToken CloseBraceToken { get; }
@@ -62,6 +67,9 @@ public sealed class ActivityDeclarationSyntax : SyntaxNode
     /// <param name="openBraceToken">
     /// The opening brace.
     /// </param>
+    /// <param name="members">
+    /// The members in lexical source order.
+    /// </param>
     /// <param name="closeBraceToken">
     /// The closing brace.
     /// </param>
@@ -71,9 +79,10 @@ public sealed class ActivityDeclarationSyntax : SyntaxNode
         [NotNull] SyntaxToken activityKeyword,
         [NotNull] SyntaxToken name,
         [NotNull] SyntaxToken openBraceToken,
+        [NotNull] IReadOnlyList<ActivityMemberSyntax> members,
         [NotNull] SyntaxToken closeBraceToken)
     {
-
+        ArgumentNullException.ThrowIfNull(members);
         if (accessModifier.Type is not SyntaxType.AccessModifierKeyword)
         {
             throw new ArgumentException("Activity declarations require an access modifier.", nameof(accessModifier));
@@ -120,6 +129,18 @@ public sealed class ActivityDeclarationSyntax : SyntaxNode
             previousEnd = span.End;
         }
 
+        ActivityMemberSyntax[] memberArray = [.. members];
+
+        foreach (ActivityMemberSyntax member in memberArray)
+        {
+            if (member is null || !ReferenceEquals(member.Span.Snapshot, snapshot) || member.Span.Start < previousEnd)
+            {
+                throw new ArgumentException("Activity members must occur in source order without overlapping.", nameof(members));
+            }
+
+            previousEnd = member.Span.End;
+        }
+
         if (!ReferenceEquals(closeBraceToken.Span.Snapshot, snapshot) || closeBraceToken.Span.Start < previousEnd)
         {
             throw new ArgumentException("The activity closing brace must follow its members.", nameof(closeBraceToken));
@@ -130,6 +151,7 @@ public sealed class ActivityDeclarationSyntax : SyntaxNode
         this.ActivityKeyword = activityKeyword;
         this.Name = name;
         this.OpenBraceToken = openBraceToken;
+        this.Members = memberArray;
         this.CloseBraceToken = closeBraceToken;
     }
 }

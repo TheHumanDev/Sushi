@@ -19,6 +19,7 @@ public sealed class KeywordProvider : IKeywordProvider
         new("root", KeywordType.Keyword),
         new("entry", KeywordType.Keyword),
         new("stop", KeywordType.Keyword),
+        new("void", KeywordType.Keyword),
         new("public", KeywordType.AccessModifier),
         new("internal", KeywordType.AccessModifier),
         new("package", KeywordType.AccessModifier),

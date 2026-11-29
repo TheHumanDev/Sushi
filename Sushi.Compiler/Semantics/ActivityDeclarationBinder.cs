@@ -47,6 +47,75 @@ public static class ActivityDeclarationBinder
         List<ActivityMethodDeclarationSyntax> stops = [];
         bool valid = true;
 
+        foreach (ActivityMemberSyntax member in declaration.Members)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            switch (member)
+            {
+                case ActivityMethodDeclarationSyntax method when method.LifecycleModifier.Type is SyntaxType.EntryKeyword:
+                    entries.Add(method);
+                    break;
+
+                case ActivityMethodDeclarationSyntax method when method.LifecycleModifier.Type is SyntaxType.StopKeyword:
+                    stops.Add(method);
+                    break;
+
+                default:
+                    valid = false;
+                    break;
+            }
+        }
+
+        if (entries.Count == 0)
+        {
+            diagnosticReporter.GenerateError(ErrorType.MissingActivityEntry, declaration.ActivityKeyword.Span);
+            valid = false;
+        }
+
+        for (int i = 1; i < entries.Count; i++)
+        {
+            diagnosticReporter.GenerateError(ErrorType.DuplicateActivityEntry, entries[i].LifecycleModifier.Span);
+            valid = false;
+        }
+
+        for (int i = 1; i < stops.Count; i++)
+        {
+            diagnosticReporter.GenerateError(ErrorType.UnsupportedMultipleActivityStopMethods, stops[i].LifecycleModifier.Span);
+            valid = false;
+        }
+
+        if (declaration.RootKeyword is { IsSourceBacked: true })
+        {
+            foreach (ActivityMethodDeclarationSyntax entry in entries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (entry.Parameters.Count != 0)
+                {
+                    diagnosticReporter.GenerateError(ErrorType.InvalidRootEntryParameters, entry.OpenParenthesisToken.Span);
+                    valid = false;
+                }
+
+                if (entry.ReturnType.Type is not SyntaxType.VoidKeyword || !entry.ReturnType.IsSourceBacked)
+                {
+                    diagnosticReporter.GenerateError(ErrorType.InvalidRootEntryReturnType, entry.ReturnType.Span);
+                    valid = false;
+                }
+            }
+        }
+
+        foreach (ActivityMethodDeclarationSyntax stop in stops)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (stop.ReturnType.Type is not SyntaxType.VoidKeyword || !stop.ReturnType.IsSourceBacked)
+            {
+                diagnosticReporter.GenerateError(ErrorType.InvalidActivityStopReturnType, stop.ReturnType.Span);
+                valid = false;
+            }
+        }
+
         if (!valid)
         {
             return null;

@@ -71,6 +71,7 @@ public sealed class ActivityParser(IKeywordProvider keywordProvider) : IParser<A
             activityKeyword,
             name,
             openBraceToken,
+            members,
             closeBraceToken
         );
     }
