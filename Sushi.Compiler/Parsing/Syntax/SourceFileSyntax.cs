@@ -77,7 +77,7 @@ public sealed class SourceFileSyntax : SyntaxNode
         ValidateDeclarations(snapshot, functions, nameof(functionDeclarations));
         ValidateDeclarations(snapshot, activities, nameof(activityDeclarations));
 
-        SyntaxNode[] declarations = [.. activities];
+        SyntaxNode[] declarations = [.. functions, .. activities];
         Array.Sort(declarations, static (left, right) => left.Span.Start.CompareTo(right.Span.Start));
 
         if (unparsedContentSpan is SourceSpan remainder)
