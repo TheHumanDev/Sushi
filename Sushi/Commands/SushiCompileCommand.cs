@@ -1,6 +1,10 @@
 ﻿using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using Serilog;
+using Serilog.Events;
 using Sushi.Commands.Options;
+using Sushi.Compiler;
+using Sushi.Core.Diagnostics;
 using Sushi.Diagnostics;
 using Sushi.Diagnostics.Exceptions;
 
@@ -27,24 +31,73 @@ public sealed class SushiCompileCommand : ISushiCommand
         new("path", false, PathDescription),
         new("debug", true, DebugDescription)
     ]);
-    
+
     /// <inheritdoc />
     public bool AllowsUnnamedParameter => false;
 
     /// <inheritdoc />
     public async Task<CommandExecutionResult> Execute([NotNull] ICommandContext context)
     {
+        CompilationResult result;
         try
         {
             CompilerOptions options = await CompilerOptions.FromContext(context);
 
-            await Diag.Monitor("Compilation", context.Compiler.CompileJob);
+            CancellationToken cancellationToken = new();
+
+            result = await Diag.Monitor("Compilation", () => context.Compiler.CompileJob(options.Path, cancellationToken));
+
+            foreach (SushiDiagnostic diagnostic in result.Diagnostics)
+            {
+                LogDiagnostic(diagnostic);
+            }
         }
         catch (SushiProgramException exception)
         {
             return CommandExecutionResult.FromFailure(exception.Error, exception.Message);
         }
 
-        return CommandExecutionResult.FromSuccess();
+        if (result.Succeeded)
+        {
+            return CommandExecutionResult.FromSuccess();
+        }
+        else
+        {
+            return CommandExecutionResult.FromFailure(SushiProgramError.CompilationFailed, "Compilation failed with errors.");
+        }
+    }
+
+    /// <summary>
+    /// Logs a diagnostic message at the appropriate severity, including source
+    /// coordinates when the diagnostic is associated with a source snapshot.
+    /// </summary>
+    /// <param name="diagnostic">
+    /// The diagnostic to log.
+    /// </param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Thrown if diagnostic has an unsupported severity.
+    /// </exception>
+    private static void LogDiagnostic([NotNull] SushiDiagnostic diagnostic)
+    {
+        ArgumentNullException.ThrowIfNull(diagnostic);
+
+        LogEventLevel level = diagnostic.Severity switch
+        {
+            DiagnosticSeverity.Error => LogEventLevel.Error,
+            DiagnosticSeverity.Warning => LogEventLevel.Warning,
+            DiagnosticSeverity.Information => LogEventLevel.Information,
+            DiagnosticSeverity.Hint => LogEventLevel.Debug,
+            _ => throw new ArgumentOutOfRangeException(nameof(diagnostic), diagnostic.Severity, "Unsupported diagnostic severity.")
+        };
+
+        if (diagnostic.Span.Snapshot is { } snapshot)
+        {
+            (int line, int character) = diagnostic.Span.Snapshot.GetUTF16Position(diagnostic.Span.Start);
+
+            Log.Write(level, "{Path}({Line},{Column}): {Code}: {Message}", snapshot.Uri.LocalPath, line + 1, character + 1, diagnostic.DisplayName, diagnostic.Message);
+            return;
+        }
+
+        Log.Write(level, "{Code}: {Message}", diagnostic.DisplayName, diagnostic.Message);
     }
 }

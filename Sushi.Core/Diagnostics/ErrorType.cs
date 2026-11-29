@@ -24,4 +24,15 @@ public enum ErrorType
     UnterminatedBlockComment = 201,
     ExpectedSyntax = 202,
     #endregion Syntax Errors
+
+    #region Semantic Errors
+    MissingRootActivity = 300,
+    DuplicateRootActivity = 301,
+    MissingActivityEntry = 302,
+    DuplicateActivityEntry = 303,
+    UnsupportedMultipleActivityStopMethods = 304,
+    InvalidRootEntryParameters = 305,
+    InvalidRootEntryReturnType = 306,
+    InvalidActivityStopReturnType = 307,
+    #endregion Semantic Errors
 }
