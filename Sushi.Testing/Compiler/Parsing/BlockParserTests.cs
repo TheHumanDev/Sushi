@@ -35,7 +35,7 @@ public sealed class BlockParserTests
 
         SourceSnapshot snapshot = SourceSnapshot.FromText(testUri, null, source);
 
-        ParsingContext context = await this.GetMockParsingContext(snapshot, diagnosticReporter);
+        ParsingContext context = await this.CreateParsingContext(snapshot, diagnosticReporter);
 
         this.blockParser.CanStart(context)
             .Should()
@@ -213,13 +213,13 @@ public sealed class BlockParserTests
 
         SourceSnapshot snapshot = SourceSnapshot.FromText(testUri, null, source);
 
-        ParsingContext context = await this.GetMockParsingContext(snapshot, diagnosticReporter);
+        ParsingContext context = await this.CreateParsingContext(snapshot, diagnosticReporter);
 
         BlockSyntax syntax = await this.blockParser.Parse(context, diagnosticReporter, CancellationToken.None);
         return (diagnosticReporter, snapshot, syntax);
     }
 
-    private async Task<ParsingContext> GetMockParsingContext(SourceSnapshot snapshot, IDiagnosticReporter diagnosticReporter)
+    private async Task<ParsingContext> CreateParsingContext(SourceSnapshot snapshot, IDiagnosticReporter diagnosticReporter)
     {
 
         LexResult result = await this.sourceLexer.Lex(snapshot, diagnosticReporter, CancellationToken.None);
