@@ -21,7 +21,12 @@ internal enum ExitCode
     InvalidParameterSyntax,
 
     /// <summary>
-    /// A project file or folder path was invalid.
+    /// The path for the project or solution file or containing folder was invalid.
     /// </summary>
-    InvalidProjectFileOrFolder
+    InvalidPath,
+
+    /// <summary>
+    /// The compilation job failed with unrecoverable errors.
+    /// </summary>
+    CompilationFailed
 }

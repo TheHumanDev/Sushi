@@ -78,7 +78,8 @@ internal static class Program
             Exit(exception.Error switch
             {
                 SushiProgramError.InvalidParameterSyntax => ExitCode.InvalidParameterSyntax,
-                SushiProgramError.InvalidPath => ExitCode.InvalidProjectFileOrFolder,
+                SushiProgramError.InvalidPath => ExitCode.InvalidPath,
+                SushiProgramError.CompilationFailed => ExitCode.CompilationFailed,
                 _ => ExitCode.UnhandledException
             });
         }
