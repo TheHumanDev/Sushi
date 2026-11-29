@@ -71,5 +71,5 @@ public sealed class CallableSymbolRegistry : ICallableSymbolRegistry
     public bool BelongsToSameScope([NotNull] SourceAnalysisResult sourceA, [NotNull] SourceAnalysisResult sourceB) => true; // Always true until package/namespace subsystem is online.
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<CallableSymbol>> SelectAll() => throw new NotImplementedException();
+    public Task<IReadOnlyList<CallableSymbol>> SelectAll() => Task.FromResult<IReadOnlyList<CallableSymbol>>(new ReadOnlyCollection<CallableSymbol>([..this.registry]));
 }
