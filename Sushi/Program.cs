@@ -167,19 +167,24 @@ internal static class Program
     /// </param>
     private static void ConfigureServices([NotNull] IServiceCollection services, [NotNull] string command, [NotNull] string[] args, [NotNull] LoggingLevelSwitch levelSwitch)
     {
-        services.AddSingleton<ISushiCompiler, SushiCompiler>();
+        services.AddScoped<ISushiCompiler, SushiCompiler>();
         services.AddSingleton<ISushiLanguageServer, SushiLanguageServer>();
         services.AddSingleton<ISourceDocumentProvider, SushiSourceDocumentProvider>();
         services.AddSingleton<IDiagnosticReporterFactory, DiagnosticReporterFactory>();
         services.AddSingleton<ICommandProvider, SushiCommandProvider>();
         services.AddSingleton<IKeywordProvider, KeywordProvider>();
-        services.AddTransient<ISushiContext<ParsingContext>, SushiContext>();
+        services.AddScoped<ISushiContext<ParsingContext>, SushiContext>();
         services.AddTransient<ILexer, SourceLexer>();
         services.AddTransient<ISourceParser<ParsingContext>, SourceParser>();
         services.AddTransient<IProjectSourceLoader, ProjectSourceLoader>();
         services.AddTransient<ICallableSymbolRegistry, CallableSymbolRegistry>();
         services.AddTransient<ICommandContext, SushiCommandContext>(services
-            => ActivatorUtilities.CreateInstance<SushiCommandContext>(services, command, args, levelSwitch));
+            =>
+        {
+            using IServiceScope scope = services.CreateScope();
+
+            return ActivatorUtilities.CreateInstance<SushiCommandContext>(scope.ServiceProvider, command, args, levelSwitch);
+        });
 
         // Backend services
         services.AddTransient<IObjectEmitter, LLVMObjectEmitter>();
