@@ -5,7 +5,7 @@ language-version = "1.0"
 
 [build]
 default = "debug"
-sources = ["Build/**/*.sus"]
+sources = ["Source/**/*.sus"]
 
 [build.targets.debug]
 type = "Sushi.MVP.Debug"
