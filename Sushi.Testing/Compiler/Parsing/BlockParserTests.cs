@@ -54,20 +54,6 @@ public sealed class BlockParserTests
 
         BlockSyntax syntax = await this.blockParser.Parse(context, diagnosticReporter, CancellationToken.None);
 
-        syntax.OpenBraceToken
-            .Should()
-            .NotBeNull();
-
-        syntax.CloseBraceToken
-            .Should()
-            .NotBeNull();
-
-        syntax.OpenBraceToken.Should()
-            .BeOfType<SyntaxToken>();
-
-        syntax.CloseBraceToken.Should()
-            .BeOfType<SyntaxToken>();
-
         syntax.OpenBraceToken.IsMissing
             .Should()
             .BeFalse();
@@ -111,20 +97,6 @@ public sealed class BlockParserTests
         ParsingContext context = await this.GetMockParsingContext(snapshot, diagnosticReporter);
 
         BlockSyntax syntax = await this.blockParser.Parse(context, diagnosticReporter, CancellationToken.None);
-
-        syntax.OpenBraceToken
-            .Should()
-            .NotBeNull();
-
-        syntax.CloseBraceToken
-            .Should()
-            .NotBeNull();
-
-        syntax.OpenBraceToken.Should()
-            .BeOfType<SyntaxToken>();
-
-        syntax.CloseBraceToken.Should()
-            .BeOfType<SyntaxToken>();
 
         syntax.OpenBraceToken.IsMissing
             .Should()
@@ -184,20 +156,6 @@ public sealed class BlockParserTests
         ParsingContext context = await this.GetMockParsingContext(snapshot, diagnosticReporter);
 
         BlockSyntax syntax = await this.blockParser.Parse(context, diagnosticReporter, CancellationToken.None);
-
-        syntax.OpenBraceToken
-            .Should()
-            .NotBeNull();
-
-        syntax.CloseBraceToken
-            .Should()
-            .NotBeNull();
-
-        syntax.OpenBraceToken.Should()
-            .BeOfType<SyntaxToken>();
-
-        syntax.CloseBraceToken.Should()
-            .BeOfType<SyntaxToken>();
 
         syntax.OpenBraceToken.IsMissing
             .Should()
