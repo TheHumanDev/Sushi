@@ -125,7 +125,7 @@ public sealed class SushiCompiler([NotNull] ISushiContext<ParsingContext> contex
 
         LoweredFunction? stop = new(Intermediate.IRAccessibility.Public, "__sushi_root_stop", Intermediate.IRType.Void, new ReadOnlyCollection<LoweredBasicBlock>([stopBlock]));
 
-        if (diagnosticReporter.HasErrors() || entry is null)
+        if (diagnosticReporter.HasErrors() || entry is null || (root.Stop is not null && stop is null))
         {
             return CompilationResult.FromFailure(diagnosticReporter.ReportDiagnostics());
         }
