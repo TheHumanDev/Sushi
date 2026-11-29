@@ -2,6 +2,22 @@
     "version": "0.2.0",
     "configurations":[
         {
+            "name": "Sushi: Build Test Project",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build: compiler",
+            "program": "${workspaceFolder}/Sushi/bin/Debug/net11.0/win-x64/Sushi.dll",
+            "args": [
+                "compile",
+                "-debug",
+                "--path",
+                "${workspaceFolder}/TestProject/.susproj"
+            ],
+            "cwd": "${workspaceFolder}/Sushi",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
             "name": "Sushi: LSP Server",
             "type": "coreclr",
             "request": "launch",
