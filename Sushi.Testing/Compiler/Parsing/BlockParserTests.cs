@@ -17,6 +17,7 @@ public sealed class BlockParserTests
     private IKeywordProvider keywordProvider;
     private ILexer sourceLexer;
     private static readonly Uri testUri = new("file:///TestProject/Block.sus");
+
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
@@ -46,13 +47,7 @@ public sealed class BlockParserTests
     {
         const string source = "{}";
 
-        IDiagnosticReporter diagnosticReporter = new DiagnosticReporter();
-
-        SourceSnapshot snapshot = SourceSnapshot.FromText(testUri, null, source);
-
-        ParsingContext context = await this.GetMockParsingContext(snapshot, diagnosticReporter);
-
-        BlockSyntax syntax = await this.blockParser.Parse(context, diagnosticReporter, CancellationToken.None);
+        (IDiagnosticReporter diagnosticReporter, SourceSnapshot snapshot, BlockSyntax syntax) = await this.PerformParse(source);
 
         syntax.OpenBraceToken.IsMissing
             .Should()
@@ -80,6 +75,14 @@ public sealed class BlockParserTests
             .Should()
             .BeSameAs(snapshot);
 
+        syntax.Span.Start
+            .Should()
+            .Be(0);
+
+        syntax.Span.End
+            .Should()
+            .Be(2);
+
         diagnosticReporter.HasErrors()
             .Should()
             .BeFalse();
@@ -90,13 +93,7 @@ public sealed class BlockParserTests
     {
         const string source = "{";
 
-        IDiagnosticReporter diagnosticReporter = new DiagnosticReporter();
-
-        SourceSnapshot snapshot = SourceSnapshot.FromText(testUri, null, source);
-
-        ParsingContext context = await this.GetMockParsingContext(snapshot, diagnosticReporter);
-
-        BlockSyntax syntax = await this.blockParser.Parse(context, diagnosticReporter, CancellationToken.None);
+        (IDiagnosticReporter diagnosticReporter, SourceSnapshot snapshot, BlockSyntax syntax) = await this.PerformParse(source);
 
         syntax.OpenBraceToken.IsMissing
             .Should()
@@ -134,9 +131,9 @@ public sealed class BlockParserTests
             .Which;
 
         diagnostic
-            .Code
+            .IsType(ErrorType.ExpectedSyntax)
             .Should()
-            .Be((int)ErrorType.ExpectedSyntax);
+            .BeTrue();
 
         diagnostic
             .Message
@@ -149,13 +146,7 @@ public sealed class BlockParserTests
     {
         const string source = "}";
 
-        IDiagnosticReporter diagnosticReporter = new DiagnosticReporter();
-
-        SourceSnapshot snapshot = SourceSnapshot.FromText(testUri, null, source);
-
-        ParsingContext context = await this.GetMockParsingContext(snapshot, diagnosticReporter);
-
-        BlockSyntax syntax = await this.blockParser.Parse(context, diagnosticReporter, CancellationToken.None);
+        (IDiagnosticReporter diagnosticReporter, SourceSnapshot snapshot, BlockSyntax syntax) = await this.PerformParse(source);
 
         syntax.OpenBraceToken.IsMissing
             .Should()
@@ -193,14 +184,26 @@ public sealed class BlockParserTests
             .Which;
 
         diagnostic
-            .Code
+            .IsType(ErrorType.ExpectedSyntax)
             .Should()
-            .Be((int)ErrorType.ExpectedSyntax);
+            .BeTrue();
 
         diagnostic
             .Message
             .Should()
             .Be("Expected \"{\" to begin statement block.");
+    }
+
+    private async Task<(IDiagnosticReporter diagnosticReporter, SourceSnapshot snapshot, BlockSyntax syntax)> PerformParse(string source)
+    {
+        IDiagnosticReporter diagnosticReporter = new DiagnosticReporter();
+
+        SourceSnapshot snapshot = SourceSnapshot.FromText(testUri, null, source);
+
+        ParsingContext context = await this.GetMockParsingContext(snapshot, diagnosticReporter);
+
+        BlockSyntax syntax = await this.blockParser.Parse(context, diagnosticReporter, CancellationToken.None);
+        return (diagnosticReporter, snapshot, syntax);
     }
 
     private async Task<ParsingContext> GetMockParsingContext(SourceSnapshot snapshot, IDiagnosticReporter diagnosticReporter)
