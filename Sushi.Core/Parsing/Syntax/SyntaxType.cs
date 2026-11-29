@@ -23,5 +23,6 @@ public enum SyntaxType
     Block,
     Parameter,
     ActivityMethodDeclaration,
-    UnsupportedActivityMember
+    UnsupportedActivityMember,
+    FunctionDeclaration
 }
