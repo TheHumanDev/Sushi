@@ -62,8 +62,10 @@ internal static class Program
 
             Initialize(args);
 
-            ICommandContext context = ServiceProvider!.GetRequiredService<ICommandContext>();
-            ICommandProvider provider = ServiceProvider!.GetRequiredService<ICommandProvider>();
+            using IServiceScope scope = ServiceProvider!.CreateScope();
+
+            ICommandContext context = scope.ServiceProvider.GetRequiredService<ICommandContext>();
+            ICommandProvider provider = scope.ServiceProvider.GetRequiredService<ICommandProvider>();
 
             ISushiCommand? command = provider.Commands.FirstOrDefault(x => x.Name.Equals(args[0], StringComparison.OrdinalIgnoreCase)) ?? throw new SushiProgramException(SushiProgramError.InvalidParameterSyntax, $"Command {args[0]} was recognized by the command context, but no such command was found in the command registry. This is a bug.");
 
@@ -147,7 +149,11 @@ internal static class Program
 
         ConfigureServices(services, command, args, levelSwitch);
 
-        serviceProvider = services.BuildServiceProvider();
+        serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true
+        });
     }
 
     /// <summary>
@@ -168,8 +174,8 @@ internal static class Program
     private static void ConfigureServices([NotNull] IServiceCollection services, [NotNull] string command, [NotNull] string[] args, [NotNull] LoggingLevelSwitch levelSwitch)
     {
         services.AddScoped<ISushiCompiler, SushiCompiler>();
-        services.AddSingleton<ISushiLanguageServer, SushiLanguageServer>();
-        services.AddSingleton<ISourceDocumentProvider, SushiSourceDocumentProvider>();
+        services.AddScoped<ISushiLanguageServer, SushiLanguageServer>();
+        services.AddScoped<ISourceDocumentProvider, SushiSourceDocumentProvider>();
         services.AddSingleton<IDiagnosticReporterFactory, DiagnosticReporterFactory>();
         services.AddSingleton<ICommandProvider, SushiCommandProvider>();
         services.AddSingleton<IKeywordProvider, KeywordProvider>();
@@ -177,14 +183,9 @@ internal static class Program
         services.AddTransient<ILexer, SourceLexer>();
         services.AddTransient<ISourceParser<ParsingContext>, SourceParser>();
         services.AddTransient<IProjectSourceLoader, ProjectSourceLoader>();
-        services.AddTransient<ICallableSymbolRegistry, CallableSymbolRegistry>();
+        services.AddScoped<ICallableSymbolRegistry, CallableSymbolRegistry>();
         services.AddTransient<ICommandContext, SushiCommandContext>(services
-            =>
-        {
-            using IServiceScope scope = services.CreateScope();
-
-            return ActivatorUtilities.CreateInstance<SushiCommandContext>(scope.ServiceProvider, command, args, levelSwitch);
-        });
+            => ActivatorUtilities.CreateInstance<SushiCommandContext>(services, command, args, levelSwitch));
 
         // Backend services
         services.AddTransient<IObjectEmitter, LLVMObjectEmitter>();
