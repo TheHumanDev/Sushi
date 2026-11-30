@@ -23,6 +23,8 @@ public enum ErrorType
     #region Syntax Errors
     UnterminatedBlockComment = 201,
     ExpectedSyntax = 202,
+    MissingLexicalSeparation = 203,
+    RequiredSyntacticAdjacency = 204,
     #endregion Syntax Errors
 
     #region Semantic Errors
@@ -37,5 +39,9 @@ public enum ErrorType
     UnsupportedRootLifecycleParameters = 308,
     MissingReturnPath = 309,
     UnsupportedExpression = 310,
+    MissingPackageDeclaration = 311,
+    DuplicatePackageDeclaration = 312,
+    MissingNamespaceDeclaration = 313,
+    DuplicateNamespaceDeclaration = 314,
     #endregion Semantic Errors
 }

@@ -13,10 +13,16 @@ namespace Sushi.Core.Analysis;
 /// <param name="Tree">
 /// The concrete syntax tree produced from the analyzed source.
 /// </param>
+/// <param name="Package">
+/// The semantic identity of the declared package when the declaration can be bound reliably.
+/// </param>
+/// <param name="Namespace">
+/// The semantic identity of the declared namespace when the declaration can be bound reliably.
+/// </param>
 /// <param name="Functions">
 /// The bound functions.
 /// </param>
-public record SourceAnalysisResult(SourceSnapshot Snapshot, IConcreteSyntaxTree Tree, IReadOnlyList<BoundFunction> Functions) : AnalysisResult(Snapshot)
+public record SourceAnalysisResult(SourceSnapshot Snapshot, IConcreteSyntaxTree Tree, PackageIdentity? Package, NamespaceIdentity? Namespace, IReadOnlyList<BoundFunction> Functions) : AnalysisResult(Snapshot)
 {
     /// <summary>
     /// The project containing this source file when membership is unambiguous.

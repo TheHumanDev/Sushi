@@ -22,7 +22,25 @@ public sealed class ParsingContext : IParsingContext
     /// </summary>
     public BlockParser BlockParser { get; }
 
+    /// <summary>
+    /// Parses functions.
+    /// </summary>
     public FunctionParser FunctionParser { get; }
+
+    /// <summary>
+    /// Parses package statements.
+    /// </summary>
+    public PackageParser PackageParser { get; }
+
+    /// <summary>
+    /// Parses qualified names.
+    /// </summary>
+    public QualifiedNameParser QualifiedNameParser { get; }
+
+    /// <summary>
+    /// Parses namespace statements.
+    /// </summary>
+    public NamespaceParser NamespaceParser { get; }
 
     /// <summary>
     /// Represents the current position of the parsing pass.
@@ -59,5 +77,6 @@ public sealed class ParsingContext : IParsingContext
         this.SourceParser = new();
         this.BlockParser = new();
         this.FunctionParser = new(keywordProvider);
+        this.QualifiedNameParser = new();
     }
 }

@@ -36,10 +36,11 @@ public sealed class SourceLexer([NotNull] IKeywordProvider keywordProvider) : IL
         IDiagnosticReporter localDiagnostics = new DiagnosticReporter();
 
         List<LexToken> tokens = [];
+        HashSet<int> specificallyDiagnosedBoundaries = [];
         int encodingIssueIndex = 0;
-        
+
         int position = 0;
-        
+
         while (position < snapshot.SourceLength)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -52,7 +53,14 @@ public sealed class SourceLexer([NotNull] IKeywordProvider keywordProvider) : IL
 
             if (this.TryGetBestMatch(snapshot, position, cancellationToken, out LexTokenMatch match))
             {
+                int matchEnd = position + match.Length;
+
                 position = CommitMatch(snapshot, position, match, tokens, localDiagnostics, ref encodingIssueIndex);
+
+                if (match.DiagnosesFollowingBoundary)
+                {
+                    specificallyDiagnosedBoundaries.Add(matchEnd);
+                }
 
                 continue;
             }
@@ -62,6 +70,8 @@ public sealed class SourceLexer([NotNull] IKeywordProvider keywordProvider) : IL
             tokens.Add(new LexToken(LexTokenType.Unknown, new SourceSpan(snapshot, position, unknownEnd)));
             position = unknownEnd;
         }
+
+        AddLexicalAdjacencyDiagnostics(snapshot, tokens, localDiagnostics, specificallyDiagnosedBoundaries);
 
         diagnosticReporter.CommitReporter(localDiagnostics);
 
@@ -173,7 +183,7 @@ public sealed class SourceLexer([NotNull] IKeywordProvider keywordProvider) : IL
             }
 
             tokens.Add(new LexToken(LexTokenType.Unknown, new SourceSpan(snapshot, Math.Max(segmentStart, issue.Start), issue.End)));
-            
+
             segmentStart = issue.End;
             encodingIssueIndex++;
         }
@@ -275,4 +285,56 @@ public sealed class SourceLexer([NotNull] IKeywordProvider keywordProvider) : IL
         end = issue.End;
         return true;
     }
+
+    /// <summary>
+    /// Adds diagnostics for directly adjacent lexical elements whose classifications require source separation.
+    /// </summary>
+    /// <param name="snapshot">
+    /// The source snapshot containing the lexical elements.
+    /// </param>
+    /// <param name="tokens">
+    /// The completed top-level lexical and recovery stream in source order.
+    /// </param>
+    /// <param name="diagnosticReporter">
+    /// The diagnostic reporter used to accumulate diagnostics.
+    /// </param>
+    /// <param name="specificallyDiagnosedBoundaries">
+    /// Source positions whose lexical failure is already semantically explained by a more specific diagnostic.
+    /// </param>
+    private static void AddLexicalAdjacencyDiagnostics(SourceSnapshot snapshot, IReadOnlyList<LexToken> tokens, IDiagnosticReporter diagnosticReporter, HashSet<int> specificallyDiagnosedBoundaries)
+    {
+        for (int index = 1; index < tokens.Count; index++)
+        {
+            LexToken previous = tokens[index - 1];
+            LexToken current = tokens[index];
+
+            if (previous.Span.End != current.Span.Start || !IsSeparationRequired(previous.Type) || !IsSeparationRequired(current.Type))
+            {
+                continue;
+            }
+
+            int boundary = previous.Span.End;
+
+            if (specificallyDiagnosedBoundaries.Contains(boundary))
+            {
+                continue;
+            }
+
+            diagnosticReporter.GenerateError(ErrorType.MissingLexicalSeparation, new SourceSpan(snapshot, boundary, boundary));
+        }
+    }
+
+    /// <summary>
+    /// Determines whether a lexical classification requires separation from another separation-required lexical element.
+    /// </summary>
+    /// <param name="type">
+    /// The lexical classification to inspect.
+    /// </param>
+    /// <returns>
+    /// True when an element of the specified type requires separation from another separation-required element. False otherwise.
+    /// </returns>
+    private static bool IsSeparationRequired(LexTokenType type)
+        => type is LexTokenType.Identifier
+            or LexTokenType.EscapedIdentifier
+            or LexTokenType.Keyword;
 }

@@ -59,13 +59,15 @@ public sealed class SourceAnalyzer : Analyzer
         cancellationToken.ThrowIfCancellationRequested();
 
         SourceFileSyntax sourceFile = (SourceFileSyntax)parserResult.Tree.Root;
+        ParameterNamingValidator.Validate(sourceFile, localDiagnostics, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         SourceFileBindResult bindResult = SourceFileBinder.Bind(sourceFile, localDiagnostics, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         diagnosticReporter.CommitReporter(localDiagnostics);
 
-        SourceAnalysisResult result = new(snapshot, parserResult.Tree, bindResult.Functions)
+        SourceAnalysisResult result = new(snapshot, parserResult.Tree, bindResult.Package, bindResult.Namespace, bindResult.Functions)
         {
             Activities = bindResult.Activities
         };

@@ -17,7 +17,7 @@ public sealed class MockConcreteSyntaxTree(LexResult lexResult, SyntaxNode root,
     public static MockConcreteSyntaxTree FromSnapshot(SourceSnapshot snapshot)
     {
         LexResult result = new(snapshot, []);
-        SourceFileSyntax root = new(snapshot, [], [], null);
+        SourceFileSyntax root = new(snapshot, [], [], [], [], null);
         return new(result, root, snapshot);
     }
 }

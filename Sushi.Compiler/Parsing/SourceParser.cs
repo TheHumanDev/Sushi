@@ -26,6 +26,22 @@ public sealed class SourceParser : IParser<ParserResult>, ISourceParser<ParsingC
 
         IDiagnosticReporter localDiagnostics = new DiagnosticReporter();
 
+        List<PackageDeclarationSyntax> packageDeclarations = [];
+
+        while (context.PackageParser.CanStart(context))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            packageDeclarations.Add(await context.PackageParser.Parse(context, localDiagnostics, cancellationToken));
+        }
+
+        List<NamespaceDeclarationSyntax> namespaceDeclarations = [];
+
+        while (context.NamespaceParser.CanStart(context))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            namespaceDeclarations.Add(await context.NamespaceParser.Parse(context, localDiagnostics, cancellationToken));
+        }
+
         List<FunctionDeclarationSyntax> functionDeclarations = [];
 
         List<ActivityDeclarationSyntax> activityDeclarations = [];
@@ -68,6 +84,8 @@ public sealed class SourceParser : IParser<ParserResult>, ISourceParser<ParsingC
 
         SourceFileSyntax sourceFile = new(
             context.Cursor.Snapshot,
+            packageDeclarations,
+            namespaceDeclarations,
             functionDeclarations,
             activityDeclarations,
             unparsedContentSpan);

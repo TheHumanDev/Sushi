@@ -3,6 +3,7 @@ using Sushi.Compiler.Parsing.Syntax;
 using Sushi.Core.Diagnostics;
 using Sushi.Core.Parsing.Syntax;
 using Sushi.Core.Semantics;
+using Sushi.Core.Source;
 
 namespace Sushi.Compiler.Semantics;
 
@@ -13,7 +14,26 @@ namespace Sushi.Compiler.Semantics;
 public sealed class SourceFileBinder
 {
     /// <summary>
-    /// Binds source-file declarations.
+    /// Binds a source file using its ordinary complete function-body analysis.
+    /// </summary>
+    /// <param name="sourceFile">
+    /// The parsed source file.
+    /// </param>
+    /// <param name="diagnosticReporter">
+    /// Receives semantic diagnostics.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels binding.
+    /// </param>
+    /// <returns>
+    /// Bound package, namespace, functions, and activity declarations.
+    /// </returns>
+    public static SourceFileBindResult Bind(SourceFileSyntax sourceFile, IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+        => Bind(sourceFile, diagnosticReporter, signatureOnly: false, cancellationToken);
+
+    /// <summary>
+    /// Binds source-file declarations, optionally deferring function-body binding
+    /// until a project-wide symbol registry is available.
     /// </summary>
     /// <param name="sourceFile">
     /// The parsed source file.
@@ -21,22 +41,25 @@ public sealed class SourceFileBinder
     /// <param name="diagnosticReporter">
     /// The reporter used to accumulate diagnostics.
     /// </param>
-    /// <param name="cancellationToken">
-    /// Cancels binding.
-    /// </param>
     /// <param name="signatureOnly">
     /// Whether package functions should expose only their signatures.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels binding.
     /// </param>
     /// <returns>
     /// File-level semantic declarations for the selected binding phase.
     /// </returns>
-    internal static SourceFileBindResult Bind(SourceFileSyntax sourceFile, IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+    internal static SourceFileBindResult Bind(SourceFileSyntax sourceFile, IDiagnosticReporter diagnosticReporter, bool signatureOnly, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(sourceFile);
         ArgumentNullException.ThrowIfNull(diagnosticReporter);
         cancellationToken.ThrowIfCancellationRequested();
 
         IDiagnosticReporter localDiagnostics = new DiagnosticReporter();
+
+        PackageIdentity? package = BindPackage(sourceFile, localDiagnostics, cancellationToken);
+        NamespaceIdentity? @namespace = BindNamespace(sourceFile, localDiagnostics, cancellationToken);
 
         List<BoundFunction> functions = [];
         List<BoundActivity> activities = [];
@@ -45,7 +68,9 @@ public sealed class SourceFileBinder
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            FunctionBindResult result = FunctionDeclarationBinder.Bind(declaration, localDiagnostics, cancellationToken);
+            FunctionBindResult result = signatureOnly
+                ? FunctionDeclarationBinder.BindSignature(declaration, localDiagnostics, cancellationToken)
+                : FunctionDeclarationBinder.Bind(declaration, localDiagnostics, cancellationToken);
 
             if (result.Function is not null)
             {
@@ -67,10 +92,59 @@ public sealed class SourceFileBinder
 
         diagnosticReporter.CommitReporter(localDiagnostics);
 
-        return new SourceFileBindResult(functions)
+        return new SourceFileBindResult(package, @namespace, functions)
         {
             Activities = activities
         };
+    }
+
+    private static PackageIdentity? BindPackage(SourceFileSyntax sourceFile, IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+    {
+        if (sourceFile.PackageDeclarations.Count == 0)
+        {
+            int position = sourceFile.NamespaceDeclarations.Count > 0
+                ? sourceFile.NamespaceDeclarations[0].Span.Start
+                : GetFirstDeclarationPosition(sourceFile);
+
+            diagnosticReporter.GenerateError(ErrorType.MissingPackageDeclaration, new SourceSpan(sourceFile.Snapshot, position, position));
+            return null;
+        }
+
+        if (sourceFile.PackageDeclarations.Count > 1)
+        {
+            for (int i = 1; i < sourceFile.PackageDeclarations.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                diagnosticReporter.GenerateError(ErrorType.DuplicatePackageDeclaration, sourceFile.PackageDeclarations[i].PackageKeyword.Span);
+            }
+
+            return null;
+        }
+
+        return PackageDeclarationBinder.Bind(sourceFile.PackageDeclarations[0], cancellationToken);
+    }
+
+    private static NamespaceIdentity? BindNamespace(SourceFileSyntax sourceFile, IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+    {
+        if (sourceFile.NamespaceDeclarations.Count == 0)
+        {
+            int position = GetFirstDeclarationPosition(sourceFile);
+            diagnosticReporter.GenerateError(ErrorType.MissingNamespaceDeclaration, new SourceSpan(sourceFile.Snapshot, position, position));
+            return null;
+        }
+
+        if (sourceFile.NamespaceDeclarations.Count > 1)
+        {
+            for (int i = 1; i < sourceFile.NamespaceDeclarations.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                diagnosticReporter.GenerateError(ErrorType.DuplicateNamespaceDeclaration, sourceFile.NamespaceDeclarations[i].NamespaceKeyword.Span);
+            }
+
+            return null;
+        }
+
+        return NamespaceDeclarationBinder.Bind(sourceFile.NamespaceDeclarations[0], cancellationToken);
     }
 
     private static int GetFirstDeclarationPosition(SourceFileSyntax sourceFile)

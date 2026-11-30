@@ -68,7 +68,13 @@ public sealed class CallableSymbolRegistry : ICallableSymbolRegistry
     }
 
     /// <inheritdoc />
-    public bool BelongsToSameScope([NotNull] SourceAnalysisResult sourceA, [NotNull] SourceAnalysisResult sourceB) => true; // Always true until package/namespace subsystem is online.
+    public bool BelongsToSameScope([NotNull] SourceAnalysisResult sourceA, [NotNull] SourceAnalysisResult sourceB)
+        => sourceA.Package is not null
+            && sourceB.Package is not null
+            && sourceA.Namespace is not null
+            && sourceB.Namespace is not null
+            && sourceA.Package.QualifiedName.Equals(sourceB.Package.QualifiedName, StringComparison.Ordinal)
+            && sourceA.Package.QualifiedName.Equals(sourceB.Package.QualifiedName, StringComparison.Ordinal);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<CallableSymbol>> SelectAll() => Task.FromResult<IReadOnlyList<CallableSymbol>>(new ReadOnlyCollection<CallableSymbol>([..this.registry]));

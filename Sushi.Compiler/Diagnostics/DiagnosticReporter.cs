@@ -20,6 +20,8 @@ public sealed class DiagnosticReporter : IDiagnosticReporter
         [ErrorType.TomlMissingBuildTargets] = "Project configuration must define at least one build target.",
         [ErrorType.TomlUnknownDefaultBuildTarget] = "Default build target is not declared in \"build.targets\".",
         [ErrorType.ExpectedSyntax] = "Syntax expected.",
+        [ErrorType.MissingLexicalSeparation] = "Separation is required between adjacent lexical elements.",
+        [ErrorType.RequiredSyntacticAdjacency] = "Syntactic adjacency is required for certain lexical elements.",
         [ErrorType.MissingRootActivity] = "An executable Sushi project must declare exactly one root activity in its own assembly.",
         [ErrorType.DuplicateRootActivity] = "An executable Sushi project cannot declare multiple root activities.",
         [ErrorType.MissingActivityEntry] = "Every concrete activity must declare exactly one entry method.",
@@ -28,9 +30,20 @@ public sealed class DiagnosticReporter : IDiagnosticReporter
         [ErrorType.InvalidRootEntryParameters] = "A root activity entry method must be parameterless.",
         [ErrorType.InvalidRootEntryReturnType] = "A root activity entry method must return void.",
         [ErrorType.InvalidActivityStopReturnType] = "An activity stop method must return void.",
+        [ErrorType.UnsupportedRootLifecycleParameters] = "The current native bootstrap requires parameterless root lifecycle methods.",
+        [ErrorType.MissingReturnPath] = "A reachable path through a value-returning function can complete without returning a value.",
+        [ErrorType.UnsupportedExpression] = "The executable does not yet support this expression form.",
+        [ErrorType.MissingPackageDeclaration] = "A Sushi source file must declare exactly one package.",
+        [ErrorType.DuplicatePackageDeclaration] = "A Sushi source file may declare only one package.",
+        [ErrorType.MissingNamespaceDeclaration] = "A Sushi source file must declare exactly one namespace.",
+        [ErrorType.DuplicateNamespaceDeclaration] = "A Sushi source file may declare only one namespace.",
     };
 
-    private static readonly Dictionary<WarningType, string> warningMessages = [];
+    private static readonly Dictionary<WarningType, string> warningMessages = new()
+    {
+        [WarningType.TomlSyntaxWarning] = "Syntax warning in Toml source.",
+        [WarningType.PlaceholderParameterName] = "Parameter name appears to be a placeholder. Consider a more descriptive identifier."
+    };
 
     /// <inheritdoc />
     public bool HasErrors() => this.diagnostics.Any(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);

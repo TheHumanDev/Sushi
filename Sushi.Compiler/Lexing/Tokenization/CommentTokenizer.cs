@@ -7,7 +7,7 @@ using Sushi.Core.Source;
 namespace Sushi.Compiler.Lexing.Tokenization;
 
 /// <summary>
-/// Recognizes line and nested block comments. 
+/// Recognizes line and nested block comments.
 /// </summary>
 public sealed class CommentTokenizer : ILexTokenizer
 {
@@ -134,7 +134,7 @@ public sealed class CommentTokenizer : ILexTokenizer
         DiagnosticReporter diagnosticReporter = new();
         diagnosticReporter.GenerateError(ErrorType.UnterminatedBlockComment, new SourceSpan(snapshot, position, position + 2));
 
-        return new LexTokenMatch(LexTokenType.BlockComment, end - position, diagnosticReporter);
+        return new LexTokenMatch(LexTokenType.BlockComment, end - position, DiagnosticReporter: diagnosticReporter);
     }
 
     /// <summary>

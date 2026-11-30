@@ -21,6 +21,16 @@ public sealed class SourceFileSyntax : SyntaxNode
     public SourceSnapshot Snapshot { get; }
 
     /// <summary>
+    /// Gets the leading package declarations, including duplicates retained for diagnostics.
+    /// </summary>
+    public IReadOnlyList<PackageDeclarationSyntax> PackageDeclarations { get; }
+
+    /// <summary>
+    /// Gets the leading file-scoped namespace declarations, including duplicates.
+    /// </summary>
+    public IReadOnlyList<NamespaceDeclarationSyntax> NamespaceDeclarations { get; }
+
+    /// <summary>
     /// Gets activity declarations in source order.
     /// </summary>
     public IReadOnlyList<ActivityDeclarationSyntax> ActivityDeclarations { get; }
@@ -63,26 +73,59 @@ public sealed class SourceFileSyntax : SyntaxNode
     /// </param>
     public SourceFileSyntax(
         SourceSnapshot snapshot,
+        IReadOnlyList<PackageDeclarationSyntax> packageDeclarations,
+        IReadOnlyList<NamespaceDeclarationSyntax> namespaceDeclarations,
         IReadOnlyList<FunctionDeclarationSyntax> functionDeclarations,
         IReadOnlyList<ActivityDeclarationSyntax> activityDeclarations,
         SourceSpan? unparsedContentSpan)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(packageDeclarations);
+        ArgumentNullException.ThrowIfNull(namespaceDeclarations);
         ArgumentNullException.ThrowIfNull(functionDeclarations);
         ArgumentNullException.ThrowIfNull(activityDeclarations);
 
-        FunctionDeclarationSyntax[] functions = [.. functionDeclarations];
+        IReadOnlyList<PackageDeclarationSyntax> packages = new ReadOnlyCollection<PackageDeclarationSyntax>([.. packageDeclarations]);
+        IReadOnlyList<NamespaceDeclarationSyntax> namespaces = new ReadOnlyCollection<NamespaceDeclarationSyntax>([.. namespaceDeclarations]);
+
+        IReadOnlyList<FunctionDeclarationSyntax> functions = new ReadOnlyCollection<FunctionDeclarationSyntax>([.. functionDeclarations]);
         IReadOnlyList<ActivityDeclarationSyntax> activities = new ReadOnlyCollection<ActivityDeclarationSyntax>([.. activityDeclarations]);
 
+        ValidateDeclarations(snapshot, packages, nameof(packageDeclarations));
+        ValidateDeclarations(snapshot, namespaces, nameof(namespaceDeclarations));
         ValidateDeclarations(snapshot, functions, nameof(functionDeclarations));
         ValidateDeclarations(snapshot, activities, nameof(activityDeclarations));
+
+        if (packages.Count > 0 && namespaces.Count > 0 && packages[^1].Span.End > namespaces[0].Span.Start)
+        {
+            throw new ArgumentException("Namespace declarations must follow package declarations.", nameof(namespaceDeclarations));
+        }
 
         SyntaxNode[] declarations = [.. functions, .. activities];
         Array.Sort(declarations, static (left, right) => left.Span.Start.CompareTo(right.Span.Start));
 
+        int headerEnd = namespaces.Count > 0
+            ? namespaces[^1].Span.End
+            : packages.Count > 0
+                ? packages[^1].Span.End
+                : 0;
+
+        int previousEnd = headerEnd;
+
+        foreach (SyntaxNode declaration in declarations)
+        {
+            if (declaration.Span.Start < previousEnd)
+            {
+                throw new ArgumentException("Package-level declarations must follow the file header without overlapping.");
+            }
+
+            previousEnd = declaration.Span.End;
+        }
+
         if (unparsedContentSpan is SourceSpan remainder)
         {
             if (!ReferenceEquals(remainder.Snapshot, snapshot)
+                || remainder.Start < previousEnd
                 || remainder.Start >= remainder.End
                 || remainder.End != snapshot.SourceLength)
             {
@@ -91,6 +134,8 @@ public sealed class SourceFileSyntax : SyntaxNode
         }
 
         this.Snapshot = snapshot;
+        this.PackageDeclarations = packages;
+        this.NamespaceDeclarations = namespaces;
         this.FunctionDeclarations = functions;
         this.ActivityDeclarations = activities;
         this.Declarations = new ReadOnlyCollection<SyntaxNode>([.. declarations]);

@@ -24,5 +24,12 @@ public enum SyntaxType
     Parameter,
     ActivityMethodDeclaration,
     UnsupportedActivityMember,
-    FunctionDeclaration
+    FunctionDeclaration,
+    PackageDeclaration,
+    QualifiedName,
+    DotToken,
+    PackageKeyword,
+    SemicolonToken,
+    NamespaceDeclaration,
+    NamespaceKeyword
 }
