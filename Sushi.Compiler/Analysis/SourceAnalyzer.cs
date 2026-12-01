@@ -62,7 +62,7 @@ public sealed class SourceAnalyzer : Analyzer
         ParameterNamingValidator.Validate(sourceFile, localDiagnostics, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        SourceFileBindResult bindResult = SourceFileBinder.Bind(sourceFile, localDiagnostics, cancellationToken);
+        SourceFileBindResult bindResult = SourceFileBinder.Bind(sourceFile, localDiagnostics, signatureOnly: true, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         diagnosticReporter.CommitReporter(localDiagnostics);
