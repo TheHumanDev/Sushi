@@ -74,7 +74,7 @@ public sealed class CallableSymbolRegistry : ICallableSymbolRegistry
             && sourceA.Namespace is not null
             && sourceB.Namespace is not null
             && sourceA.Package.QualifiedName.Equals(sourceB.Package.QualifiedName, StringComparison.Ordinal)
-            && sourceA.Package.QualifiedName.Equals(sourceB.Package.QualifiedName, StringComparison.Ordinal);
+            && sourceA.Namespace.QualifiedName.Equals(sourceB.Namespace.QualifiedName, StringComparison.Ordinal);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<CallableSymbol>> SelectAll() => Task.FromResult<IReadOnlyList<CallableSymbol>>(new ReadOnlyCollection<CallableSymbol>([..this.registry]));
