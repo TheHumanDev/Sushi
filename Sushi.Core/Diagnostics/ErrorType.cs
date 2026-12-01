@@ -43,5 +43,6 @@ public enum ErrorType
     DuplicatePackageDeclaration = 312,
     MissingNamespaceDeclaration = 313,
     DuplicateNamespaceDeclaration = 314,
+    DuplicateParameter = 315,
     #endregion Semantic Errors
 }

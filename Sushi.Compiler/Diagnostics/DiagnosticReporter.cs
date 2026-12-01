@@ -37,6 +37,7 @@ public sealed class DiagnosticReporter : IDiagnosticReporter
         [ErrorType.DuplicatePackageDeclaration] = "A Sushi source file may declare only one package.",
         [ErrorType.MissingNamespaceDeclaration] = "A Sushi source file must declare exactly one namespace.",
         [ErrorType.DuplicateNamespaceDeclaration] = "A Sushi source file may declare only one namespace.",
+        [ErrorType.DuplicateParameter] = "A function cannot declare multiple parameters with the same semantic name.",
     };
 
     private static readonly Dictionary<WarningType, string> warningMessages = new()

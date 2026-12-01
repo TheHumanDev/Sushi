@@ -119,11 +119,61 @@ public sealed class FunctionDeclarationBinder
             return new FunctionBindResult(null);
         }
 
-        IReadOnlyList<BoundParameter>? parameters = [];
+        IReadOnlyList<BoundParameter>? parameters = BindParameters(declaration.Parameters, diagnosticReporter, cancellationToken);
 
         return parameters is null
             ? new FunctionBindResult(null)
             : new FunctionBindResult(new BoundFunction(accessibility, name, returnType, parameters, new BoundBlock([])));
+    }
+
+    private static IReadOnlyList<BoundParameter>? BindParameters(IReadOnlyList<ParameterSyntax> declarations, IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+    {
+        List<BoundParameter> parameters = [];
+        HashSet<string> names = [with(StringComparer.Ordinal)];
+        bool valid = true;
+
+        foreach (ParameterSyntax declaration in declarations)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!declaration.TypeToken.IsSourceBacked || !declaration.NameToken.IsSourceBacked)
+            {
+                valid = false;
+                continue;
+            }
+
+            string? name = IdentifierBinder.Bind(declaration.NameToken);
+
+            if (!TryBindReturnType(declaration.TypeToken, out BoundType type) || type is BoundType.Void)
+            {
+                diagnosticReporter.GenerateError(ErrorType.UnsupportedExpression, declaration.TypeToken.Span);
+                valid = false;
+                continue;
+            }
+
+            if (name is null)
+            {
+                valid = false;
+                continue;
+            }
+
+            if (name is "_")
+            {
+                parameters.Add(new BoundParameter(parameters.Count, name, type));
+                continue;
+            }
+
+            if (!names.Add(name))
+            {
+                diagnosticReporter.GenerateError(ErrorType.DuplicateParameter, declaration.NameToken.Span);
+                valid = false;
+                continue;
+            }
+
+            parameters.Add(new BoundParameter(parameters.Count, name, type));
+        }
+
+        return valid ? parameters : null;
     }
 
     /// <summary>
@@ -175,9 +225,15 @@ public sealed class FunctionDeclarationBinder
     /// <summary>
     /// Resolves a source type token using the binder's currently supported concrete type rules.
     /// </summary>
-    /// <param name="token">The source token declaring the return or parameter type.</param>
-    /// <param name="type">The resolved bound type when the token is supported.</param>
-    /// <returns>True when the token denotes a currently supported type.</returns>
+    /// <param name="token">
+    /// The source token declaring the return or parameter type.
+    /// </param>
+    /// <param name="type">
+    /// The resolved bound type when the token is supported.
+    /// </param>
+    /// <returns>
+    /// True when the token denotes a currently supported type.
+    /// </returns>
     internal static bool TryBindReturnType(SyntaxToken token, out BoundType type)
     {
         if (token.Type is SyntaxType.VoidKeyword && token.IsSourceBacked)
