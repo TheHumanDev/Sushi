@@ -1,4 +1,7 @@
-﻿// This is a basic activity that should compile.
+﻿package TestProject;
+namespace TestProject;
+
+// This is a basic activity that should compile.
 
 public root activity Program
 {
