@@ -78,5 +78,7 @@ public sealed class ParsingContext : IParsingContext
         this.BlockParser = new();
         this.FunctionParser = new(keywordProvider);
         this.QualifiedNameParser = new();
+        this.PackageParser = new();
+        this.NamespaceParser = new();
     }
 }
