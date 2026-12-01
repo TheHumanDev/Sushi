@@ -36,7 +36,29 @@ public sealed class SourceAnalyzer : Analyzer
     }
 
     /// <inheritdoc />
-    public override async Task<AnalysisResult> Analyze([NotNull] SourceSnapshot snapshot, [NotNull] IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+    public override Task<AnalysisResult> Analyze([NotNull] SourceSnapshot snapshot, [NotNull] IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+        => this.AnalyzeCore(snapshot, diagnosticReporter, signatureOnly: false, cancellationToken);
+
+    /// <summary>
+    /// Analyzes the specified source snapshot, while only processing
+    /// bindings as signatures instead of full declarations.
+    /// </summary>
+    /// <param name="snapshot">
+    /// The authoritative source snapshot.
+    /// </param>
+    /// <param name="diagnosticReporter">
+    /// The reporter used to accumulate diagnostics.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// The token used to cancel analysis.
+    /// </param>
+    /// <returns>
+    /// an awaitable <see cref="Task"/> that returns the result.
+    /// </returns>
+    internal Task<AnalysisResult> AnalyzeDeclarations(SourceSnapshot snapshot, IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+        => this.AnalyzeCore(snapshot, diagnosticReporter, signatureOnly: true, cancellationToken);
+
+    public async Task<AnalysisResult> AnalyzeCore([NotNull] SourceSnapshot snapshot, [NotNull] IDiagnosticReporter diagnosticReporter, bool signatureOnly, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(diagnosticReporter);
@@ -62,7 +84,7 @@ public sealed class SourceAnalyzer : Analyzer
         ParameterNamingValidator.Validate(sourceFile, localDiagnostics, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        SourceFileBindResult bindResult = SourceFileBinder.Bind(sourceFile, localDiagnostics, signatureOnly: true, cancellationToken);
+        SourceFileBindResult bindResult = SourceFileBinder.Bind(sourceFile, localDiagnostics, signatureOnly, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
         diagnosticReporter.CommitReporter(localDiagnostics);

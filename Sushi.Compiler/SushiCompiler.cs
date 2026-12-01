@@ -102,7 +102,7 @@ public sealed class SushiCompiler([NotNull] ISushiContext<ParsingContext> contex
             cancellationToken.ThrowIfCancellationRequested();
 
             SourceSnapshot snapshot = await sourceLoader.LoadSnapshot(sourcePath, cancellationToken);
-            SourceAnalysisResult source = (SourceAnalysisResult)await new SourceAnalyzer(context).Analyze(snapshot, diagnosticReporter, cancellationToken);
+            SourceAnalysisResult source = (SourceAnalysisResult)await new SourceAnalyzer(context).AnalyzeDeclarations(snapshot, diagnosticReporter, cancellationToken);
 
             sources.Add(source);
         }
