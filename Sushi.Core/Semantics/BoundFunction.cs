@@ -81,9 +81,9 @@ public sealed record BoundFunction
         {
             BoundParameter parameter = parameterArray[i] ?? throw new ArgumentException("Function parameters cannot be null.", nameof(parameters));
 
-            if (parameter.Index != i || !names.Add(parameter.Name))
+            if (parameter.Index != i || (parameter.Name is string parameterName && !names.Add(parameterName)))
             {
-                throw new ArgumentException("Function parameters must have unique names and contiguous, zero-based indices.", nameof(parameters));
+                throw new ArgumentException("Function parameters must have unique ordinary names and contiguous, zero-based indices.", nameof(parameters));
             }
         }
 

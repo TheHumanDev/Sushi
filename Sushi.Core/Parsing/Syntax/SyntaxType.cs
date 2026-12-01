@@ -31,5 +31,6 @@ public enum SyntaxType
     PackageKeyword,
     SemicolonToken,
     NamespaceDeclaration,
-    NamespaceKeyword
+    NamespaceKeyword,
+    DiscardToken
 }

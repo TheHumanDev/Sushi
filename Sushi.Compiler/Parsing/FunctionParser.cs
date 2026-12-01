@@ -141,7 +141,7 @@ public sealed class FunctionParser(IKeywordProvider keywordProvider) : IParser<F
             && IsDiscardSpelling(context, token))
         {
             context.Cursor.TryAdvance(out LexToken discard);
-            return new SyntaxToken(SyntaxType.IdentifierToken, discard);
+            return new SyntaxToken(SyntaxType.DiscardToken, discard);
         }
 
         return ParseNameComponent(context, diagnosticReporter, "Expected parameter name.", skipUnknown: false);

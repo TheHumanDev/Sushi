@@ -28,7 +28,7 @@ public sealed class BoundFunctionIRConverter
             ConvertAccessibility(function.Accessibility),
             function.Name,
             ConvertType(function.ReturnType),
-            [.. function.Parameters.Select(parameter => new IRParameter(parameter.Index, parameter.Name, ConvertType(parameter.Type)))],
+            [.. function.Parameters.Select(parameter => new IRParameter(parameter.Index, parameter.Name ?? $"sushi.discard.{parameter.Index}", ConvertType(parameter.Type)))],
             ConvertBlock(function.Body, cancellationToken));
     }
 

@@ -142,8 +142,6 @@ public sealed class FunctionDeclarationBinder
                 continue;
             }
 
-            string? name = IdentifierBinder.Bind(declaration.NameToken);
-
             if (!TryBindReturnType(declaration.TypeToken, out BoundType type) || type is BoundType.Void)
             {
                 diagnosticReporter.GenerateError(ErrorType.UnsupportedExpression, declaration.TypeToken.Span);
@@ -151,19 +149,15 @@ public sealed class FunctionDeclarationBinder
                 continue;
             }
 
-            if (name is null)
+            string? name = declaration.IsDiscard ? null : IdentifierBinder.Bind(declaration.NameToken);
+
+            if (!declaration.IsDiscard && name is null)
             {
                 valid = false;
                 continue;
             }
 
-            if (name is "_")
-            {
-                parameters.Add(new BoundParameter(parameters.Count, name, type));
-                continue;
-            }
-
-            if (!names.Add(name))
+            if (name is not null && !names.Add(name))
             {
                 diagnosticReporter.GenerateError(ErrorType.DuplicateParameter, declaration.NameToken.Span);
                 valid = false;

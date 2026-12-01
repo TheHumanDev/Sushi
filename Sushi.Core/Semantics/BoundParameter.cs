@@ -11,9 +11,16 @@ public sealed record BoundParameter
     public int Index { get; }
 
     /// <summary>
-    /// Gets the decoded semantic name used for source-level references and named arguments.
+    /// Gets the decoded semantic name used for source-level references and named arguments. For an unnamed
+    /// discarded parameter (_), this is null.
     /// </summary>
-    public string Name { get; }
+    public string? Name { get; }
+
+    /// <summary>
+    /// Gets whether this parameter has been discarded using the discard token rather than given a semantic
+    /// name.
+    /// </summary>
+    public bool IsDiscard => this.Name is null;
 
     /// <summary>
     /// Gets the parameter's concrete built-in type.
@@ -27,12 +34,12 @@ public sealed record BoundParameter
     /// The zero-based parameter position.
     /// </param>
     /// <param name="name">
-    /// The source identifier after unescaping.
+    /// The source identifier after unescaping, or null for a discarded parameter.
     /// </param>
     /// <param name="type">
     /// The resolved concrete parameter type.
     /// </param>
-    public BoundParameter(int index, string name, BoundType type)
+    public BoundParameter(int index, string? name, BoundType type)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -40,6 +47,11 @@ public sealed record BoundParameter
         if (!Enum.IsDefined(type))
         {
             throw new ArgumentOutOfRangeException(nameof(type));
+        }
+
+        if (name is "" or "_")
+        {
+            throw new ArgumentException("A semantic parameter name cannot be empty or the discard marker.", nameof(name));
         }
 
         this.Index = index;

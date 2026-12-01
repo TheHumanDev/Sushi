@@ -24,6 +24,11 @@ public sealed class ParameterSyntax : SyntaxNode
     public SyntaxToken NameToken { get; }
 
     /// <summary>
+    /// Gets whether this parameter declares an unnamed, discarded binding.
+    /// </summary>
+    public bool IsDiscard => this.NameToken.Type is SyntaxType.DiscardToken;
+
+    /// <summary>
     /// Creates a type-first parameter from source or recovered syntax.
     /// </summary>
     /// <param name="typeToken">
@@ -39,9 +44,9 @@ public sealed class ParameterSyntax : SyntaxNode
             throw new ArgumentException("A parameter requires a type identifier.", nameof(typeToken));
         }
 
-        if (nameToken.Type is not SyntaxType.IdentifierToken and not SyntaxType.EscapedIdentifierToken)
+        if (nameToken.Type is not SyntaxType.IdentifierToken and not SyntaxType.EscapedIdentifierToken and not SyntaxType.DiscardToken)
         {
-            throw new ArgumentException("A parameter requires a name identifier.", nameof(nameToken));
+            throw new ArgumentException("A parameter requires a name identifier or discard token.", nameof(nameToken));
         }
 
         if (!ReferenceEquals(typeToken.Span.Snapshot, nameToken.Span.Snapshot) || typeToken.Span.End > nameToken.Span.Start)
