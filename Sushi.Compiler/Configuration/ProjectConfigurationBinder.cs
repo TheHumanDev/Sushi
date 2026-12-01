@@ -1,4 +1,5 @@
-﻿using Sushi.Compiler.Configuration.Toml;
+﻿using System.Diagnostics.CodeAnalysis;
+using Sushi.Compiler.Configuration.Toml;
 using Sushi.Compiler.Diagnostics;
 using Sushi.Core.Analysis;
 using Sushi.Core.Diagnostics;
@@ -29,7 +30,11 @@ public sealed class ProjectConfigurationBinder
     /// <returns>
     /// The new <see cref="ProjectConfigurationBindResult" />.
     /// </returns>
-    public static ProjectConfigurationBindResult Bind(SourceSnapshot snapshot, IDiagnosticReporter diagnosticReporter, TomlConfigurationTable document, CancellationToken cancellationToken)
+    public static ProjectConfigurationBindResult Bind(
+        [NotNull] SourceSnapshot snapshot,
+        [NotNull] IDiagnosticReporter diagnosticReporter,
+        [NotNull] TomlConfigurationTable document,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(diagnosticReporter);
@@ -271,7 +276,7 @@ public sealed class ProjectConfigurationBinder
     }
 
     /// <summary>
-    /// Binds the build targets configuration. 
+    /// Binds the build targets configuration.
     /// </summary>
     /// <param name="snapshot">
     /// The source snapshot.

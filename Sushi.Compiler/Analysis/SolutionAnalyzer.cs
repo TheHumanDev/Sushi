@@ -13,11 +13,13 @@ namespace Sushi.Compiler.Analysis;
 public sealed class SolutionAnalyzer : Analyzer
 {
     /// <inheritdoc />
-    public override Task<AnalysisResult> Analyze([NotNull] SourceSnapshot snapshot, [NotNull] IDiagnosticReporter diagnosticReporter, CancellationToken cancellationToken)
+    public override Task<AnalysisResult> Analyze(
+        [NotNull] SourceSnapshot snapshot,
+        [NotNull] IDiagnosticReporter diagnosticReporter,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(diagnosticReporter);
-
         cancellationToken.ThrowIfCancellationRequested();
 
         IDiagnosticReporter localDiagnostics = new DiagnosticReporter();
@@ -29,16 +31,15 @@ public sealed class SolutionAnalyzer : Analyzer
             return Task.FromResult<AnalysisResult>(new SolutionAnalysisResult(snapshot, null));
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-
-        // TODO: This result has a use later
-        TomlConfigurationParseResult _ = TomlConfigurationParser.Parse(snapshot, localDiagnostics, cancellationToken);
+        TomlConfigurationParseResult parseResult = TomlConfigurationParser.Parse(snapshot, localDiagnostics, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        bool hasSyntaxErrors = localDiagnostics.HasErrors();
+        SolutionConfigurationBindResult bindResult = SolutionConfigurationBinder.Bind(snapshot, localDiagnostics, parseResult.Document, cancellationToken);
 
-        SolutionDefinition? solution = hasSyntaxErrors ? null : new SolutionDefinition();
+        cancellationToken.ThrowIfCancellationRequested();
+
+        SolutionDefinition? solution = localDiagnostics.HasErrors() ? null : bindResult.Solution;
 
         diagnosticReporter.CommitReporter(localDiagnostics);
 

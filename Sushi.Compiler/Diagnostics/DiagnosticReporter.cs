@@ -19,6 +19,8 @@ public sealed class DiagnosticReporter : IDiagnosticReporter
         [ErrorType.TomlEmptyProjectName] = "Required project name is empty.",
         [ErrorType.TomlMissingBuildTargets] = "Project configuration must define at least one build target.",
         [ErrorType.TomlUnknownDefaultBuildTarget] = "Default build target is not declared in \"build.targets\".",
+        [ErrorType.TomlEmptySolutionProjects] = "A Sushi solution must declare at least one project membership path.",
+        [ErrorType.TomlUnknownConfigurationKey] = "Configuration contains an unrecognized key.",
         [ErrorType.ExpectedSyntax] = "Syntax expected.",
         [ErrorType.MissingLexicalSeparation] = "Separation is required between adjacent lexical elements.",
         [ErrorType.RequiredSyntacticAdjacency] = "Syntactic adjacency is required for certain lexical elements.",

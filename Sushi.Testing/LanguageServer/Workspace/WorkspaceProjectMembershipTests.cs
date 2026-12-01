@@ -96,6 +96,7 @@ public sealed class WorkspaceProjectMembershipTests
             sources[1].ProjectUri
                 .Should()
                 .BeNull();
+
             sources[2].ProjectUri
                 .Should()
                 .BeNull();
@@ -192,10 +193,16 @@ public sealed class WorkspaceProjectMembershipTests
 
         try
         {
-            string solutionPath = CreateFile(directory, ".susln", "name = \"Test Solution\"");
-            string projectPath = CreateFile(directory, ".susproj", ValidProjectConfiguration);
-            string includedPath = CreateFile(directory, "src/Main.sus", mainSource);
-            string excludedPath = CreateFile(directory, "src/Generated/Auto.sus", autoSource);
+            string solutionPath = CreateFile(directory, ".susln", """
+                name = "Test Solution"
+
+                [projects]
+                paths = ["Project/.susproj"]
+                """);
+
+            string projectPath = CreateFile(directory, "Project/.susproj", ValidProjectConfiguration);
+            string includedPath = CreateFile(directory, "Project/src/Main.sus", mainSource);
+            string excludedPath = CreateFile(directory, "Project/src/Generated/Auto.sus", autoSource);
 
             WorkspaceFolder folder = new()
             {
@@ -212,12 +219,18 @@ public sealed class WorkspaceProjectMembershipTests
             AnalysisResult included = GetAnalysis(input, includedPath);
             AnalysisResult excluded = GetAnalysis(input, excludedPath);
 
-            solution
+            SolutionAnalysisResult solutionResult = solution
                 .Should()
                 .BeOfType<SolutionAnalysisResult>()
-                .Which.Solution
+                .Subject;
+
+            solutionResult.Solution
                 .Should()
                 .NotBeNull();
+
+            solutionResult.Solution.ProjectPaths
+                .Should()
+                .Equal("Project/.susproj");
 
             project
                 .Should()

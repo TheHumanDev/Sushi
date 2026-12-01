@@ -128,14 +128,15 @@ public sealed class SushiDocumentTypeTests
     public async Task SolutionDocumentAnalysisShouldAcceptValidTOML()
     {
         ISourceDocumentType documentType = this.GetDocumentType("susln");
-        SourceSnapshot snapshot = CreateSnapshot("susln", "name = \"Sushi Solution\"");
+        SourceSnapshot snapshot = CreateSnapshot("susln", ValidSolutionConfiguration);
         IDiagnosticReporter reporter = new DiagnosticReporter();
 
         AnalysisResult analysis = await documentType.Analyze(snapshot, reporter, CancellationToken.None);
 
         SolutionAnalysisResult result = analysis
             .Should()
-            .BeOfType<SolutionAnalysisResult>().Which;
+            .BeOfType<SolutionAnalysisResult>()
+            .Which;
 
         result.Snapshot
             .Should()
@@ -144,6 +145,16 @@ public sealed class SushiDocumentTypeTests
         result.Solution
             .Should()
             .NotBeNull();
+
+        SolutionDefinition solution = result.Solution;
+
+        solution.Name
+            .Should()
+            .Be("Sushi Solution");
+
+        solution.ProjectPaths
+            .Should()
+            .Equal("MainProject/.susproj", "LibraryProject/.susproj");
 
         reporter.ReportDiagnostics()
             .Should()
@@ -219,7 +230,8 @@ public sealed class SushiDocumentTypeTests
     public async Task CancelledConfigurationAnalysisShouldNotPublishDiagnostics(string extension)
     {
         ISourceDocumentType documentType = this.GetDocumentType(extension);
-        SourceSnapshot snapshot = CreateSnapshot(extension, ValidProjectConfiguration);
+        string configuration = extension is "susln" ? ValidSolutionConfiguration : ValidProjectConfiguration;
+        SourceSnapshot snapshot = CreateSnapshot(extension, configuration);
         IDiagnosticReporter reporter = new DiagnosticReporter();
         CancellationToken cancellationToken = new(canceled: true);
 
@@ -268,5 +280,16 @@ public sealed class SushiDocumentTypeTests
 
         [build.targets.debug]
         type = "Sushi.Compiler.Build.DebugTarget"
+        """;
+
+    private const string ValidSolutionConfiguration =
+        """
+        name = "Sushi Solution"
+
+        [projects]
+        paths = [
+            "MainProject/.susproj",
+            "LibraryProject/.susproj"
+        ]
         """;
 }
