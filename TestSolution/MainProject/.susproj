@@ -4,7 +4,7 @@ assembly = "MainProject"
 language-version = "1.0"
 
 [references]
-project = ["../LibraryProject/.susproj"]
+projects = ["../LibraryProject/.susproj"]
 
 [build]
 default = "debug"
