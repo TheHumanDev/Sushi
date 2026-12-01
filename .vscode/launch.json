@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations":[
         {
-            "name": "Sushi: Build Test Project",
+            "name": "Sushi: Build Test Solution",
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build: compiler",
@@ -11,7 +11,7 @@
                 "compile",
                 "-debug",
                 "--path",
-                "${workspaceFolder}/TestProject/.susproj"
+                "${workspaceFolder}/TestSolution/.susln"
             ],
             "cwd": "${workspaceFolder}/Sushi",
             "console": "internalConsole",

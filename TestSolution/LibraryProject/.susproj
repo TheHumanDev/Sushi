@@ -1,0 +1,10 @@
+﻿name = "Library Project"
+assembly = "LibraryProject"
+
+language-version = "1.0"
+
+[build]
+default = "debug"
+
+[build.targets.debug]
+type = "Library"

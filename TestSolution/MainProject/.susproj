@@ -1,0 +1,13 @@
+﻿name = "Main Project"
+assembly = "MainProject"
+
+language-version = "1.0"
+
+[references]
+project = ["../LibraryProject/.susproj"]
+
+[build]
+default = "debug"
+
+[build.targets.debug]
+type = "Executable"

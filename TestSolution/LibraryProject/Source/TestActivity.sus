@@ -1,0 +1,11 @@
+﻿package LibraryProject;
+namespace LibraryProject;
+
+// This is a basic activity that should compile.
+
+public activity TestActivity
+{
+    public entry void Start()
+    {
+    }
+}

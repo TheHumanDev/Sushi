@@ -1,5 +1,5 @@
-﻿package TestProject;
-namespace TestProject;
+﻿package MainProject;
+namespace MainProject;
 
 // This is a basic activity that should compile.
 
