@@ -42,7 +42,6 @@ public sealed record BoundParameter
     public BoundParameter(int index, string? name, BoundType type)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentException.ThrowIfNullOrEmpty(name);
 
         if (!Enum.IsDefined(type))
         {
