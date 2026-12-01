@@ -178,12 +178,24 @@ public sealed class WorkspaceProjectMembershipTests
     {
         string directory = CreateTemporaryDirectory();
 
+        string mainSource = """
+            package Test;
+            namespace Test;
+            // included
+        """;
+
+        string autoSource = """
+            package Test;
+            namespace Test;
+            // excluded
+        """;
+
         try
         {
             string solutionPath = CreateFile(directory, ".susln", "name = \"Test Solution\"");
             string projectPath = CreateFile(directory, ".susproj", ValidProjectConfiguration);
-            string includedPath = CreateFile(directory, "src/Main.sus", "// included");
-            string excludedPath = CreateFile(directory, "src/Generated/Auto.sus", "// excluded");
+            string includedPath = CreateFile(directory, "src/Main.sus", mainSource);
+            string excludedPath = CreateFile(directory, "src/Generated/Auto.sus", autoSource);
 
             WorkspaceFolder folder = new()
             {
@@ -239,10 +251,16 @@ public sealed class WorkspaceProjectMembershipTests
     {
         string directory = CreateTemporaryDirectory();
 
+        string source = """
+            package Test;
+            namespace Test;
+            // source
+        """;
+
         try
         {
             string projectPath = CreateFile(directory, ".susproj", ValidProjectConfiguration);
-            string sourcePath = CreateFile(directory, "src/Main.sus", "// source");
+            string sourcePath = CreateFile(directory, "src/Main.sus", source);
 
             WorkspaceFolder folder = new()
             {
