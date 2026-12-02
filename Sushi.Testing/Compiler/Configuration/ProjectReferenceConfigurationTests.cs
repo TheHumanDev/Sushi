@@ -323,21 +323,6 @@ public sealed class ProjectReferenceConfigurationTests
         return (snapshot, result, reporter.ReportDiagnostics());
     }
 
-    private static string CreateConfiguration(string referenceConfiguration)
-        => $"""
-            name = "Main Project"
-            assembly = "MainProject"
-            language-version = "1.0"
-
-            [build]
-            default = "debug"
-
-            [build.targets.debug]
-            type = "Executable"
-
-            {referenceConfiguration}
-            """;
-
     private static string CreateConfiguration(string referenceConfiguration = "", string rootConfiguration = "")
     => $"""
         name = "Main Project"
