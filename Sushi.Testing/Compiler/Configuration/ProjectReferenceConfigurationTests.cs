@@ -109,9 +109,9 @@ public sealed class ProjectReferenceConfigurationTests
     [TestCase(TestName = "Project References Should Accept Dotted Configuration")]
     public async Task ProjectReferencesShouldAcceptDottedConfiguration()
     {
-        string configuration = CreateConfiguration("""
-            references.projects = ["../LibraryProject/.susproj"]
-            """);
+        string configuration = CreateConfiguration(rootConfiguration: """
+        references.projects = ["../LibraryProject/.susproj"]
+        """);
 
         (_, ProjectAnalysisResult result, IReadOnlyList<SushiDiagnostic> diagnostics) =
             await Analyze(configuration);
@@ -120,7 +120,15 @@ public sealed class ProjectReferenceConfigurationTests
             .Should()
             .BeEmpty();
 
-        result.Project!.References!.Projects
+        result.Project
+            .Should()
+            .NotBeNull();
+
+        result.Project.References
+            .Should()
+            .NotBeNull();
+
+        result.Project.References.Projects
             .Should()
             .ContainSingle()
             .Which
@@ -329,4 +337,21 @@ public sealed class ProjectReferenceConfigurationTests
 
             {referenceConfiguration}
             """;
+
+    private static string CreateConfiguration(string referenceConfiguration = "", string rootConfiguration = "")
+    => $"""
+        name = "Main Project"
+        assembly = "MainProject"
+        language-version = "1.0"
+
+        {rootConfiguration}
+
+        [build]
+        default = "debug"
+
+        [build.targets.debug]
+        type = "Executable"
+
+        {referenceConfiguration}
+        """;
 }
