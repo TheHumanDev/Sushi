@@ -21,6 +21,10 @@ public sealed class DiagnosticReporter : IDiagnosticReporter
         [ErrorType.TomlUnknownDefaultBuildTarget] = "Default build target is not declared in \"build.targets\".",
         [ErrorType.TomlEmptySolutionProjects] = "A Sushi solution must declare at least one project membership path.",
         [ErrorType.TomlUnknownConfigurationKey] = "Configuration contains an unrecognized key.",
+        [ErrorType.TomlInvalidSolutionProjectPath] = "Solution project membership contains an invalid path or glob.",
+        [ErrorType.TomlMissingSolutionProject] = "A declared solution project does not exist.",
+        [ErrorType.TomlInvalidSolutionProjectLayout] = "Solution project membership violates the required directory layout.",
+        [ErrorType.TomlNoResolvedSolutionProjects] = "A Sushi solution must resolve at least one project.",
         [ErrorType.ExpectedSyntax] = "Syntax expected.",
         [ErrorType.MissingLexicalSeparation] = "Separation is required between adjacent lexical elements.",
         [ErrorType.RequiredSyntacticAdjacency] = "Syntactic adjacency is required for certain lexical elements.",
@@ -45,7 +49,9 @@ public sealed class DiagnosticReporter : IDiagnosticReporter
     private static readonly Dictionary<WarningType, string> warningMessages = new()
     {
         [WarningType.TomlSyntaxWarning] = "Syntax warning in Toml source.",
-        [WarningType.PlaceholderParameterName] = "Parameter name appears to be a placeholder. Consider a more descriptive identifier."
+        [WarningType.PlaceholderParameterName] = "Parameter name appears to be a placeholder. Consider a more descriptive identifier.",
+        [WarningType.TomlUnmatchedSolutionProjectGlob] = "A solution project membership glob matched no projects.",
+        [WarningType.TomlRedundantSolutionProject] = "A project was included more than once in the solution."
     };
 
     /// <inheritdoc />

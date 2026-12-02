@@ -18,10 +18,12 @@ public enum ErrorType
     TomlEmptyProjectName = 103,
     TomlMissingBuildTargets = 104,
     TomlUnknownDefaultBuildTarget = 105,
-
     TomlEmptySolutionProjects = 106,
-
     TomlUnknownConfigurationKey = 107,
+    TomlInvalidSolutionProjectPath = 108,
+    TomlMissingSolutionProject = 109,
+    TomlInvalidSolutionProjectLayout = 110,
+    TomlNoResolvedSolutionProjects = 111,
     #endregion Toml Errors
 
     #region Syntax Errors
