@@ -1,7 +1,7 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using Sushi.Compiler.Analysis;
 using Sushi.Compiler.Backend.Native;
+using Sushi.Compiler.Configuration;
 using Sushi.Compiler.Diagnostics;
 using Sushi.Compiler.Intermediate;
 using Sushi.Compiler.Intermediate.Lowering;
@@ -56,16 +56,16 @@ public sealed class SushiCompiler([NotNull] ISushiContext<ParsingContext> contex
     }
 
     /// <summary>
-    /// Compiles the project at the specified path.
+    /// Compiles a standalone project at the specified path.
     /// </summary>
     /// <param name="path">
-    /// The path where the project or solution lives, or its direct file path.
+    /// The resolved .susproj path.
     /// </param>
     /// <param name="cancellationToken">
     /// The token used to cancel compilation.
     /// </param>
     /// <returns>
-    /// An awaitable <see cref="Task" /> that returns the result.
+    /// The compilation result and associated diagnostics.
     /// </returns>
     private async Task<CompilationResult> CompileAsync([NotNull] string path, CancellationToken cancellationToken)
     {
@@ -85,6 +85,13 @@ public sealed class SushiCompiler([NotNull] ISushiContext<ParsingContext> contex
         }
 
         ProjectDefinition project = projectResult.Project ?? throw new InvalidOperationException("Project analysis succeeded without producing a project definition.");
+
+        ProjectReferenceValidator.ValidateStandalone(project, diagnosticReporter);
+
+        if (diagnosticReporter.HasErrors())
+        {
+            return CompilationResult.FromFailure(diagnosticReporter.ReportDiagnostics());
+        }
 
         string projectDirectory = Path.GetDirectoryName(path) ?? throw new InvalidOperationException("Project path has no containing directory.");
 
@@ -175,6 +182,9 @@ public sealed class SushiCompiler([NotNull] ISushiContext<ParsingContext> contex
         return CompilationResult.FromSuccess(diagnosticReporter.ReportDiagnostics(), artifact);
     }
 
+    /// <summary>
+    /// Determines the output location for the selected standalone build target.
+    /// </summary>
     private static string GetOutputPath(string projectDirectory, ProjectDefinition project)
     {
         string target = project.Build.DefaultTarget

@@ -24,6 +24,11 @@ public enum ErrorType
     TomlMissingSolutionProject = 109,
     TomlInvalidSolutionProjectLayout = 110,
     TomlNoResolvedSolutionProjects = 111,
+    TomlInvalidProjectReference = 112,
+    TomlMissingProjectReference = 113,
+    TomlProjectReferenceOutsideSolution = 114,
+    TomlProjectReferenceCycle = 115,
+    TomlProjectReferencesRequireSolution = 116,
     #endregion Toml Errors
 
     #region Syntax Errors
