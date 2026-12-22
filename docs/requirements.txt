@@ -12,9 +12,7 @@ certifi==2026.10.23
     # via requests
 charset-normalizer==3.5.2
     # via requests
-colorama==0.4.6
-    # via sphinx
-docutils==0.23
+docutils==0.23.1
     # via
     #   myst-parser
     #   sphinx
@@ -37,12 +35,12 @@ mdit-py-plugins==0.7.0
 mdurl==0.1.2
     # via markdown-it-py
 myst-parser==5.2.0
-    # via -r docs/requirements.in
+    # via -r requirements.in
 packaging==26.3
     # via sphinx
 pygments==2.21.0
     # via
-    #   -r docs/requirements.in
+    #   -r requirements.in
     #   pygments-styles
     #   sphinx
 pygments-styles==0.3.0
@@ -54,12 +52,12 @@ requests==2.34.2
 roman-numerals==4.1.0
     # via sphinx
 shibuya==2026.7.12
-    # via -r docs/requirements.in
+    # via -r requirements.in
 snowballstemmer==3.1.1
     # via sphinx
 sphinx==9.2.0
     # via
-    #   -r docs/requirements.in
+    #   -r requirements.in
     #   myst-parser
     #   shibuya
 sphinxcontrib-applehelp==2.0.0
